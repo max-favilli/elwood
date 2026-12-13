@@ -1,5 +1,7 @@
 # Elwood Architecture Vision
 
+**Current direction, 13 December 2026:** hyperscaler independence remains a core goal. The published native deployment is Azure; AWS and Google Cloud are planned. See the [cloud portability roadmap](cloud-portability.md) for current status, provider tracks and migration criteria. This document preserves exploratory designs, including older Azure/Redis/Kubernetes examples; they are not a supported-platform matrix or current installer specification. The [pipeline introduction](pipelines.md) and [pilot handoff](pilot-handoff.md) describe released behavior.
+
 ## The Elwood Ecosystem
 
 Elwood is not a single tool — it's a layered ecosystem where each layer is independently useful and builds on the one below it.

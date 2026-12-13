@@ -1,6 +1,6 @@
 # Elwood delivery checklist and work breakdown
 
-Last updated: 14 November 2026. Scope: the `elwood` backend and sibling `elwood-portal` repositories. This is the master progress checklist; [implementation-plan.md](implementation-plan.md) retains the design rationale and historical verification results.
+Last updated: 13 December 2026. Scope: the `elwood` backend and sibling `elwood-portal` repositories. This is the master progress checklist; [implementation-plan.md](implementation-plan.md) retains the design rationale and historical verification results.
 
 Check a box only when its stated behavior is implemented and verified. An unchecked item may be underway; **Active** identifies current work. Add evidence and remaining limitations when checking an item. A completed service probe does not complete a runtime adapter or a milestone. No work runs in the background between chat turns unless explicitly scheduled.
 
@@ -14,6 +14,7 @@ Check a box only when its stated behavior is implemented and verified. An unchec
 - [x] M6 — Code, installer and `v0.7.26` release verified. Complete-day telemetry/cap decision recorded; temporary group deletion confirmed 13 October at 11:59:42 UTC. **Stable reported campaign cost €0.1348 as of 16 October 11:49:29 UTC**, not a settled invoice. Billing reconciliation complete and automation paused; consumer acceptance of observed heartbeat gaps remains open. [Campaign and installer evidence](m6-release-evidence.md).
 - [ ] M7 — **Pilot candidate `v0.8.0-rc.1` is published and verified; 7.8 is complete.** Distributed host registration, explicit fan-out, inspection/retry/replay, physical cleanup, finite accounting and Redis caches are implemented (7.1–7.6). Release run `43604453133` passes the full 2,048-item processing/cleanup gate under unchanged limits and publishes through NuGet Trusted Publishing. All six candidate packages, eight GitHub assets and a fresh public CLI installation are verified; the earlier timeout remains in the evidence. Wider Eagle capacity certification (7.7d) follows the smaller pilot by the owner's 13 November decision. Native consumer load/failover, cost and business acceptance remain explicit adoption gates. [Current evidence](m7-pilot-evidence.md).
 - [ ] Adoption — Eagle SAP and Deldo consumer installation and real-world acceptance; Eagle's concurrent work-item flow also depends on M7.
+- [ ] Cloud portability — Native AWS and Google Cloud support plus verified migration between providers. Planned provider tracks; no release dates or delivery order committed. [Scope and acceptance](cloud-portability.md).
 
 M1–M5 completion describes their implemented scope, not production/cloud readiness. The first and second independent-review follow-ups are part of that baseline. DSL behavior is outside the M6 implementation scope.
 
@@ -65,7 +66,7 @@ M1–M5 completion describes their implemented scope, not production/cloud readi
 
 ## M6 — Work packages and dependencies
 
-Implement and verify Azure first. AWS/GCP support must not be advertised until equivalent native deployment and acceptance work is complete. Selection/scheduling of the next provider is a later product decision; it does not block Azure implementation.
+Implement and verify Azure first. AWS/GCP are explicit planned roadmap targets; they must not be advertised as available until equivalent native deployment and acceptance work is complete. Selection/scheduling of the next provider remains a product decision; it does not block Azure implementation. See [cloud portability](cloud-portability.md).
 
 ### 6.0 — Approved lab and cost control
 
@@ -212,6 +213,17 @@ Depends on the preceding implementation packages.
   - [x] Publish the candidate tag, native CLI artifacts, runtime archives and versioned NuGet packages after release workflow checks pass; record public availability. [Release run `43604453133`](https://github.com/max-favilli/elwood/actions/runs/43604453133) passes all gates against immutable tag `v0.8.0-rc.1` / `08d4b49` and publishes using the owner's [Trusted Publishing policy](release-publishing.md). On 14 November at 15:25 UTC, all six candidate NuGet packages and eight GitHub assets are publicly verified. Checksums match the tested artifacts, package dependencies are correct, and a fresh public CLI install passes DSL/YAML/offline-pipeline checks. Retain the original expired-key failure and the later cleanup timeout in the [release evidence](m7-pilot-evidence.md).
 
 Existing test passes establish the completed components only. Check M7 complete after the installed runtime and portal meet its end-to-end completion criteria; permanent consumer provisioning and real integration acceptance follow in their project sessions.
+
+## Planned cloud portability
+
+Hyperscaler independence is part of the product direction. M6's Azure completion does not complete this goal. These tracks are planned, not active implementation; AWS/GCP dates and their order remain open. The [cloud portability roadmap](cloud-portability.md) defines the detailed work and migration boundaries.
+
+- [ ] Shared contracts — Audit Azure dependencies, define environment connection bindings/capabilities and run equivalent provider contract tests.
+- [ ] AWS — Native hosts and adapters, object-storage connectors, infrastructure-as-code, bootstrap/operations/tutorials, security and retention/recovery acceptance, measured capacity and cost.
+- [ ] Google Cloud — Native hosts and adapters, object-storage connectors, infrastructure-as-code, bootstrap/operations/tutorials, security and retention/recovery acceptance, measured capacity and cost.
+- [ ] Migration — Prove representative integrations across providers; document bundle export/import, rebinding, cutover/rollback and treatment of retained data/in-flight work.
+
+Check a provider complete only with published installation assets and native acceptance evidence. An unchanged transformation script or a local container run alone is insufficient.
 
 ## Review follow-ups and adoption
 

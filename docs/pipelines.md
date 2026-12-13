@@ -4,6 +4,8 @@
 
 Elwood Pipelines is an open-source integration runtime for moving and transforming data between systems. You describe an integration in YAML, write data transformations in the Elwood DSL, and use the portal to validate, test, deploy and inspect its executions. An adopting organization runs the platform in its own infrastructure.
 
+**Hyperscaler independence is a central product goal.** Azure is the first supported native cloud deployment; AWS and Google Cloud support are planned. The intended experience is to keep pipeline orchestration and scripts when changing clouds, and change deployment settings and connection bindings. The [cloud portability roadmap](cloud-portability.md) explains the remaining work, including provider-specific business connectors and migration checks. Those deployments are not available yet, and no release dates are committed.
+
 For example, an online shop can POST an order to Elwood. The pipeline sends selected fields to a CRM, captures the CRM's returned identifier, combines that identifier with the original order, and sends a different JSON document to a warehouse API.
 
 ## The language, runtime and portal
@@ -98,6 +100,6 @@ Read [durable processing](durable-processing.md), [storage retention](storage-re
 
 The `0.8.0-rc.1` pilot includes HTTP, SQL Server stored procedures and Azure Blob connectors, external RabbitMQ ingress, Event Grid Blob-created ingress, the portal and native Azure installation assets. Internal scheduling can use Storage Queue or Service Bus. The distributed profile uses Redis alongside durable storage.
 
-Other native cloud installers, dedicated SFTP/TQL connectors and the wider Eagle large-payload/production-volume envelope are not supplied by this pilot. A local successful example is a starting point for an integration, not cloud load certification. Use the [connector contracts](connectors.md) and [release handoff](pilot-handoff.md) for exact supported behavior and limits.
+Native AWS and Google Cloud support are planned in the [portability roadmap](cloud-portability.md). They, dedicated SFTP/TQL connectors and the wider Eagle large-payload/production-volume envelope are not supplied by this pilot. A local successful example is a starting point for an integration, not cloud load certification. Use the [connector contracts](connectors.md) and [release handoff](pilot-handoff.md) for exact supported behavior and limits.
 
 **Next:** [start the local runtime and portal](getting-started.md), then [build your first integration](first-integration.md).

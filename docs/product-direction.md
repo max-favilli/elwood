@@ -2,6 +2,8 @@
 
 Recorded from the maintainer's answers on 26–27 September 2026. This document separates confirmed intent from implementation proposals and unresolved decisions.
 
+**Cloud direction reaffirmed 13 December 2026:** hyperscaler independence is a central product goal, with native Azure, AWS and Google Cloud deployments in scope. Azure is the first published pilot; AWS/GCP implementations are planned, with no committed dates or order. The [cloud portability roadmap](cloud-portability.md) makes installation and migration acceptance explicit. The original implementation discussion below is retained for context; current availability is defined by the [pilot handoff](pilot-handoff.md).
+
 ## Confirmed intent
 
 - Offer an open-source integration platform that any company can install and operate itself.
@@ -10,7 +12,7 @@ Recorded from the maintainer's answers on 26–27 September 2026. This document 
 - The maintainer's workplace will adopt it and provide early real-world integrations, but that workplace is not the product's exclusive target.
 - A hosted trial/service and possible commercial offering are attractive, but secondary to the self-hosted product.
 - Initial authors are developers comfortable with YAML and Elwood scripts. A strong code-based editor is sufficient for the first release; a visual designer is not required.
-- Hyperscaler choice means native/serverless deployments using each provider's services, not merely running a common container stack on different clouds. The providers required at first release are not yet specified.
+- Hyperscaler choice means native/serverless deployments using each provider's services, not merely running a common container stack on different clouds. Azure is the first published pilot; AWS and Google Cloud are planned provider tracks.
 
 ## Initial integration families
 
@@ -104,17 +106,17 @@ Local testing supports **both real systems and mocks**. The pipeline maintainer 
 - Use the order integrations to prove HTTP orchestration and delivery behavior, then the product integrations to prove messaging and longer-running processing.
 - Do not make a multi-tenant hosted control plane a prerequisite for the first self-hosted release.
 
-## Proposed approach — not yet agreed
+## Implementation approach
 
-Implement provider-neutral execution semantics with provider-native/serverless hosting packages. A portable container stack is not a substitute for the confirmed deployment requirement. Which provider packages ship first remains open.
+Implement provider-neutral execution semantics with provider-native/serverless hosting packages. A portable container stack is not a substitute for the confirmed deployment requirement. Azure shipped first; the AWS/GCP delivery order and dates remain open.
 
-First establish correct runtime failure handling, consistent executor semantics and trustworthy execution history. Then prove the identified integrations and package the resulting system for installation by another organization. This replaces any assumption that Azure/Service Bus should define the first release by default.
+The original delivery sequence established runtime correctness, consistent executor semantics and trustworthy execution history before integration verification and installation packaging. Azure became the first implementation through that work; it does not define the complete product scope. Current progress is tracked in the [master checklist](master-checklist.md).
 
 ## Open decisions
 
 Implementation decisions recorded on 6 October 2026: M3 defines whole-run real/mock selection with strict connector fixtures; M4 defines YAML automatic/manual retries, uncertain-write approval, failure-response bindings and terminal retention. The maintainer explicitly confirmed that YAML chooses automatic retry versus an explicit request authorizing another attempt. See [local testing](local-testing.md) and [durable processing](durable-processing.md) for those contracts. Earlier paragraphs retain the original discussion context; those details are no longer open for the reference runtime.
 
-- Required hyperscaler packages and supported internal brokers for the first release.
+- AWS/GCP delivery order, native service choices, supported internal brokers and release dates; the published pilot uses Azure.
 - Authentication, traffic and destination-side duplicate handling; concrete failure-response bindings and timeout behavior.
 - Specialized SOAP/TQL/SAP contracts beyond the M5 HTTP Basic interface. SQL parameter/result contracts are now defined in [connectors](connectors.md).
 - Environment promotion requirements and optional Git-review deployment policy.

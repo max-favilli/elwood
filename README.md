@@ -4,6 +4,8 @@
 
 Elwood is an open-source data transformation language and integration runtime. Use the **DSL** inside an application, or use **Elwood Pipelines** to connect systems with YAML, transformation scripts and a code-based management portal. Organizations run the platform in their own infrastructure.
 
+**Choose your cloud, keep your integration logic.** Hyperscaler independence and freedom from integration-platform lock-in are core product goals. Azure is the first native cloud deployment available today; **native AWS and Google Cloud support are planned**. The goal is to move integrations by changing deployment configuration and connection bindings while keeping their orchestration and Elwood scripts. See the [cloud portability roadmap](docs/cloud-portability.md) for current support, planned work and migration boundaries.
+
 | Part | What it does | Start here |
 |---|---|---|
 | **Elwood DSL** | Navigate, filter, reshape and combine data in .NET or TypeScript/JavaScript | [Syntax reference](docs/syntax-reference.md) · [Playground](https://max-favilli.github.io/elwood/) |
@@ -31,7 +33,7 @@ The runtime provides:
 - Explicit real/mock testing and an optional Azure/Redis profile for concurrent work items and selected item recovery.
 - Configurable retention, defaulting to 30 days for execution history and delivered Blob outputs.
 
-The documented **[0.8.0-rc.1 pilot release](https://github.com/max-favilli/elwood/releases/tag/v0.8.0-rc.1)** supplies runtime archives, NuGet packages, native Azure templates and a consumer installation kit. Core remains at 0.7.26. Other native cloud installers and the wider Eagle workload remain future work; use the [release handoff](docs/pilot-handoff.md) for supported profiles, measured limits and installation acceptance.
+The documented **[0.8.0-rc.1 pilot release](https://github.com/max-favilli/elwood/releases/tag/v0.8.0-rc.1)** supplies runtime archives, NuGet packages, native Azure templates and a consumer installation kit. Core remains at 0.7.26. AWS and Google Cloud adapters/installers are planned, with no release dates committed yet; the wider Eagle workload also remains future work. Use the [release handoff](docs/pilot-handoff.md) for supported profiles, measured limits and installation acceptance.
 
 ### Build your first integration
 
@@ -55,6 +57,7 @@ Then follow **[Build your first integration](docs/first-integration.md)**. You w
 | Test and deploy | [Real/mock tests](docs/local-testing.md) · [Drafts and deployment](docs/management-and-deployment.md) |
 | Recover and clean up | [Durable processing](docs/durable-processing.md) · [Retention](docs/storage-retention.md) · [Duplicate detection](docs/content-deduplication.md) |
 | Install on Azure | [Installer](infra/azure-small/README.md) · [Operations](docs/azure-operations.md) · [Pilot handoff](docs/pilot-handoff.md) |
+| Choose or change cloud | [Portability goals, AWS and Google Cloud roadmap](docs/cloud-portability.md) |
 | Track future work | [Master checklist](docs/master-checklist.md) · [Implementation plan](docs/implementation-plan.md) |
 
 ## Use the DSL independently

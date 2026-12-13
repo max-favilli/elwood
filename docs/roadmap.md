@@ -1,8 +1,24 @@
 # Elwood Roadmap
 
+## Current pipeline roadmap
+
+**Updated 13 December 2026:** Elwood includes both the DSL and Pipelines. Hyperscaler independence and freedom from integration-platform lock-in are core goals. Azure is the first published native cloud pilot; **AWS and Google Cloud (GCP) are planned**, with release dates and delivery order still open.
+
+| Track | Status | Completion target |
+|---|---|---|
+| Azure pilot | Published `0.8.0-rc.1`; consumer acceptance still required | Native installation and real integration acceptance within the published limits |
+| Shared portability | Foundations exist; cross-provider proof remains planned | Portable orchestration/scripts, environment bindings and common provider contract tests |
+| Native AWS | Planned, not released | Native hosts/adapters, infrastructure, connectors, tutorials, retention/recovery verification and measured limits |
+| Native Google Cloud | Planned, not released | Native hosts/adapters, infrastructure, connectors, tutorials, retention/recovery verification and measured limits |
+| Cloud migration | Planned | Repeatable bundle/configuration migration and tested cutover, preserving integration logic |
+
+See the **[cloud portability roadmap](cloud-portability.md)** for the AWS/GCP work packages and acceptance criteria. The [master checklist](master-checklist.md) tracks current delivery; the [pilot handoff](pilot-handoff.md) defines available release behavior.
+
+The phase-by-phase material below preserves earlier design and delivery history. Its checkboxes, test counts and hosting/deployment proposals are not the current release status. In particular, save-as-live and mandatory Redis for every installation were superseded; use [drafts and deployment](management-and-deployment.md) and the current hosting guides.
+
 ## Vision
 
-Elwood is a standalone JSON transformation DSL inspired by KQL pipes, LINQ lambdas, and JSONPath navigation. It is designed for high performance, rich error reporting, and cross-platform use.
+Elwood combines a standalone JSON transformation DSL with a self-hosted integration runtime. The DSL is inspired by KQL pipes, LINQ lambdas, and JSONPath navigation. Pipelines add orchestration, connectors and operations with native deployments across hyperscalers as the product direction.
 
 The .NET implementation is the reference engine. A TypeScript implementation provides the same language in browsers, Node.js, and edge runtimes. Both implementations share a conformance test suite to guarantee identical behavior.
 
@@ -668,6 +684,8 @@ How pipelines move from editing to live execution. Two modes, detailed in [`docs
 - [ ] Verify state, documents, fan-out, route matching all work end-to-end
 
 **Step 6 — AWS Executor (later):**
+Historical starting proposal; the current [AWS and Google Cloud tracks](cloud-portability.md#delivery-tracks) include adapters, installation and acceptance work for both providers.
+
 - [ ] Lambda + SQS + DynamoDB + S3 adapters (separate package: `Elwood.Pipeline.Aws`)
 - [ ] AWS executor Functions equivalent (Lambda functions package)
 
@@ -684,7 +702,7 @@ How pipelines move from editing to live execution. Two modes, detailed in [`docs
 
 **Tech stack:** Next.js + React + Tailwind + Monaco Editor + Redux (separate repo: `elwood-portal`)
 
-**Implementation prompt:** See [`docs/prompts/implement-portal.md`](prompts/implement-portal.md)
+**Portal repository:** [elwood-portal](https://github.com/max-favilli/elwood-portal). The historical implementation prompt is not included in this repository.
 
 ### Pipeline Authoring
 - [ ] Browse, search, create, edit pipeline YAML files (`.elwood.yaml`)
