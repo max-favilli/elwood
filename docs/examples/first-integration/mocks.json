@@ -1,0 +1,25 @@
+{
+  "sources": {
+    "crm": {
+      "statusCode": 201,
+      "body": { "id": "crm-ORD-1001" },
+      "expectBody": { "externalId": "ORD-1001", "email": "ada@example.test" }
+    }
+  },
+  "outputs": {
+    "warehouse": [{
+      "statusCode": 202,
+      "body": { "accepted": true },
+      "expectBody": {
+        "orderId": "ORD-1001",
+        "crmId": "crm-ORD-1001",
+        "customerEmail": "ada@example.test",
+        "lines": [
+          { "sku": "NOTEBOOK", "quantity": 2, "lineTotal": 25 },
+          { "sku": "PEN", "quantity": 3, "lineTotal": 6 }
+        ],
+        "total": 31
+      }
+    }]
+  }
+}

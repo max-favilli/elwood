@@ -1,0 +1,13 @@
+let order = $.order
+let lines = order.items | select item => {
+  sku: item.sku,
+  quantity: item.quantity,
+  lineTotal: item.quantity * item.unitPrice
+}
+return {
+  orderId: order.id,
+  crmId: $.crm.id,
+  customerEmail: order.customer.email.toLower(),
+  lines: lines,
+  total: lines | select line => line.lineTotal | sum
+}

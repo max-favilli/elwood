@@ -1,58 +1,93 @@
 # Elwood
 
-A functional, expression-oriented JSON transformation language combining JSONPath navigation, pipe operators, lambda expressions, and a rich standard library. [Why functional? →](docs/functional-programming.md)
+**Transform data. Build and operate integrations.**
 
+Elwood is an open-source data transformation language and integration runtime. Use the **DSL** inside an application, or use **Elwood Pipelines** to connect systems with YAML, transformation scripts and a code-based management portal. Organizations run the platform in their own infrastructure.
+
+| Part | What it does | Start here |
+|---|---|---|
+| **Elwood DSL** | Navigate, filter, reshape and combine data in .NET or TypeScript/JavaScript | [Syntax reference](docs/syntax-reference.md) · [Playground](https://max-favilli.github.io/elwood/) |
+| **Elwood Pipelines** | Accept triggers, call systems, transform and deliver data, retain history and recover failed work | [Introduction](docs/pipelines.md) · [First integration](docs/first-integration.md) |
+| **Elwood Portal** | Edit YAML/scripts, test with real or mock connectors, deploy revisions and inspect executions | [Run locally](docs/getting-started.md) · [Portal repository](https://github.com/max-favilli/elwood-portal) |
+
+**[Documentation home →](docs/README.md)**
+
+## Elwood Pipelines
+
+A pipeline describes an integration in a `.elwood.yaml` file. Sources accept or fetch data, maps build a shared **intermediate data model (IDM)**, and outputs transform that model for delivery. Inline Elwood expressions and `.elwood` scripts define the data mappings.
+
+For example:
+
+```text
+Shop posts order → CRM creates record → combine order + CRM ID → warehouse receives new JSON
 ```
+
+The runtime provides:
+
+- HTTP, SQL Server stored-procedure and Azure Blob connectors, with external RabbitMQ and Event Grid ingress.
+- Synchronous responses or durable asynchronous acceptance and recovery.
+- Per-step retry policies, diagnostics, connector history, resume and acknowledged replay.
+- Separate drafts and deployed revisions; running executions keep their original definition.
+- Explicit real/mock testing and an optional Azure/Redis profile for concurrent work items and selected item recovery.
+- Configurable retention, defaulting to 30 days for execution history and delivered Blob outputs.
+
+The documented **[0.8.0-rc.1 pilot release](https://github.com/max-favilli/elwood/releases/tag/v0.8.0-rc.1)** supplies runtime archives, NuGet packages, native Azure templates and a consumer installation kit. Core remains at 0.7.26. Other native cloud installers and the wider Eagle workload remain future work; use the [release handoff](docs/pilot-handoff.md) for supported profiles, measured limits and installation acceptance.
+
+### Build your first integration
+
+Clone `elwood` and `elwood-portal` into sibling folders. With Node.js 22+ and the .NET SDK selected by [global.json](global.json), run **from `elwood-portal`**:
+
+```sh
+npm ci
+npm run dev:all
+```
+
+The portal runs at http://localhost:3000 and the Runtime API at http://localhost:5000. Sign in with the local token file whose path the API prints. The [local setup guide](docs/getting-started.md) covers this step and troubleshooting.
+
+Then follow **[Build your first integration](docs/first-integration.md)**. You will create an order pipeline, write its DSL script, validate it, test with mocks and real local CRM/warehouse endpoints, explicitly deploy it, and inspect a live execution. The tutorial includes its own demo services; no cloud account or third-party test account is needed.
+
+### Learn, build and operate
+
+| Need | Documentation |
+|---|---|
+| Understand the model | [Pipeline introduction](docs/pipelines.md) |
+| Write an integration | [First tutorial](docs/first-integration.md) · [YAML reference](docs/pipeline-yaml-reference.md) · [Connector contracts](docs/connectors.md) |
+| Test and deploy | [Real/mock tests](docs/local-testing.md) · [Drafts and deployment](docs/management-and-deployment.md) |
+| Recover and clean up | [Durable processing](docs/durable-processing.md) · [Retention](docs/storage-retention.md) · [Duplicate detection](docs/content-deduplication.md) |
+| Install on Azure | [Installer](infra/azure-small/README.md) · [Operations](docs/azure-operations.md) · [Pilot handoff](docs/pilot-handoff.md) |
+| Track future work | [Master checklist](docs/master-checklist.md) · [Implementation plan](docs/implementation-plan.md) |
+
+## Use the DSL independently
+
+Elwood combines JSONPath navigation, pipe operators, lambdas and built-in methods:
+
+```elwood
 $.orders[*]
-| where o => o.status == "confirmed" && o.total > 100
-| select o => {
-    id: o.id,
-    customer: o.customerName.toUpper(),
-    date: o.createdAt.dateFormat("yyyy-MM-dd"),
-    priority: o.priority | match "high" => "URGENT", _ => "normal"
-  }
-| orderBy o => o.total desc
-| take 10
+| where order => order.status == "confirmed" && order.total > 100
+| select order => { id: order.id, customer: order.customerName.toUpper() }
 ```
 
-Available as a **.NET library** (NuGet) and a **TypeScript/JavaScript package** (npm). Both implementations are behaviorally identical, validated by a shared conformance test suite.
-
-**Elwood Pipelines** adds YAML integrations, durable execution, HTTP/SQL/Blob/RabbitMQ connectors, explicit concurrent work items and a management portal. Start with the [Deldo and Eagle installation handoff](docs/pilot-handoff.md), including release status, operating limits and consumer acceptance checks.
-
-**[📖 Syntax Reference →](docs/syntax-reference.md)**
-
-**[🎮 Try it in the Playground →](https://max-favilli.github.io/elwood/)**
-
-[![Elwood Playground](docs/playground-screenshot.png)](https://max-favilli.github.io/elwood/)
-
----
-
-## Quick Start
+It supports filtering, mapping, grouping, joins, aggregation, key-based lookups, memoized functions, string/date operations and more. See the [syntax reference](docs/syntax-reference.md), [functional programming guide](docs/functional-programming.md) and [shared examples](spec/test-cases/). The .NET and TypeScript engines share conformance fixtures; runtime-specific limitations are recorded in [known issues](docs/known-issues.md).
 
 ### TypeScript / JavaScript
 
-```bash
+```sh
 npm install @elwood-lang/core
 ```
 
 ```typescript
 import { evaluate } from '@elwood-lang/core';
 
-const data = {
-  users: [
-    { name: 'Alice', age: 30, active: true },
-    { name: 'Bob', age: 17, active: true },
-    { name: 'Charlie', age: 25, active: false },
-  ]
-};
-
-const result = evaluate('$.users[*] | where u => u.active && u.age >= 18 | select u => u.name', data);
+const result = evaluate(
+  '$.users[*] | where user => user.active | select user => user.name',
+  { users: [{ name: 'Alice', active: true }, { name: 'Bob', active: false }] }
+);
 console.log(result.value); // ["Alice"]
 ```
 
 ### .NET
 
-```bash
+```sh
 dotnet add package Elwood.Core
 dotnet add package Elwood.Json
 ```
@@ -62,191 +97,67 @@ using Elwood.Core;
 using Elwood.Json;
 
 var engine = new ElwoodEngine(JsonNodeValueFactory.Instance);
-var input = JsonNodeValueFactory.Instance.Parse(json);
-
-var result = engine.Evaluate("$.users[*] | where u => u.active | select u => u.name", input);
-// result.Value contains the transformed JSON
+var input = JsonNodeValueFactory.Instance.Parse("{\"value\":41}");
+var result = engine.Evaluate("$.value + 1", input);
+// result.Value is 42; inspect Success and Diagnostics before using a result.
 ```
 
-### CLI
+Read the [.NET integration guide](docs/dotnet-integration-guide.md) for embedding, diagnostics and extensions.
 
-Download a single binary (no runtime needed):
+### CLI and evaluation API
 
-| Platform | Download |
-|---|---|
-| Windows | [elwood-win-x64.exe](https://github.com/max-favilli/elwood/releases/latest/download/elwood-win-x64.exe) |
-| macOS | [elwood-macos-x64](https://github.com/max-favilli/elwood/releases/latest/download/elwood-macos-x64) |
-| Linux | [elwood-linux-x64](https://github.com/max-favilli/elwood/releases/latest/download/elwood-linux-x64) |
+For the documented pilot's managed CLI:
 
-Or install as a .NET tool: `dotnet tool install --global Elwood.Cli`
-
-Native binaries support DSL `eval`, `run` and `repl`. YAML `pipeline` commands require the managed .NET tool because the native build does not support the reflection-based YAML parser. For the pilot candidate use `--version 0.8.0-rc.1`; the hosted runtime and portal provide full connector/durable testing. See [local testing](docs/local-testing.md).
-
-```bash
-# Evaluate an expression
-elwood eval "$.users[*] | where u => u.active" --input data.json
-
-# Run a script
+```sh
+dotnet tool install --global Elwood.Cli --version 0.8.0-rc.1
+elwood eval '1 + 2'
 elwood run transform.elwood --input data.json
-
-# Interactive REPL
-elwood
-
-# Pipe from stdin
-echo '{"x": 42}' | elwood eval "$.x * 2"
 ```
 
-### API (Docker)
+The [release downloads](https://github.com/max-favilli/elwood/releases/tag/v0.8.0-rc.1) also include native Windows, macOS x64 and Linux x64 CLI binaries. Native binaries support DSL evaluation/scripts/REPL. Offline YAML `pipeline` commands require the managed .NET tool and transform supplied input files; use the Runtime API or portal for connector execution, durable history and real/mock tests. See [the CLI boundary](docs/local-testing.md#offline-cli-boundary).
 
-```bash
-docker run -p 8080:8080 ghcr.io/max-favilli/elwood-api
+`Elwood.Api` is the separate DSL evaluation HTTP service. `Elwood.Runtime.Api` runs pipelines and provides management endpoints; the [local setup guide](docs/getting-started.md) starts the latter.
+
+## Repository structure
+
+```text
+elwood/
+├── dotnet/src/
+│   ├── Elwood.Core/                  # DSL parser and evaluator
+│   ├── Elwood.Json/                  # System.Text.Json adapter
+│   ├── Elwood.Cli/                   # Managed/native CLI
+│   ├── Elwood.Pipeline/              # YAML, execution and recovery
+│   ├── Elwood.Pipeline.*/            # Azure, SQL, RabbitMQ and Redis adapters
+│   ├── Elwood.Runtime.Api/           # Standalone pipeline host
+│   ├── Elwood.Runtime.Hosting/       # Shared management/hosting behavior
+│   └── Elwood.Runtime.Azure.*/       # Native Functions and ingress hosts
+├── ts/                              # TypeScript DSL
+├── spec/                            # Shared language/pipeline fixtures
+├── docs/                            # Guides, references and runnable examples
+├── infra/                           # Installation templates
+└── scripts/                         # Packaging, bootstrap and verification
 ```
 
-```bash
-curl -X POST http://localhost:8080/api/evaluate \
-  -H "Content-Type: application/json" \
-  -d '{"script": "$.users[*] | where u => u.active | select u => u.name", "input": {"users": [{"name": "Alice", "active": true}]}}'
-# → {"success":true,"value":["Alice"],"diagnostics":[]}
-```
+The portal is maintained in the sibling [elwood-portal repository](https://github.com/max-favilli/elwood-portal).
 
-Integrates with any iPaaS, workflow tool, or language via HTTP.
+## Build from source
 
----
+From the backend repository root:
 
-## Language Features
-
-### Pipes
-Data flows left-to-right through pipe operators:
-```
-$.items[*] | where x => x.price > 10 | select x => x.name | distinct | take 5
-```
-
-### Pipe Operators
-| Operator | Description |
-|---|---|
-| `where` | Filter items by predicate |
-| `select` | Transform each item |
-| `selectMany` | Flatten nested arrays |
-| `orderBy` | Sort (multi-key, asc/desc) |
-| `groupBy` | Group by key → `{ key, items }` |
-| `indexBy` | Object keyed by the selector, for lookups: `index[key]` |
-| `distinct` | Remove duplicates |
-| `take` / `skip` | Slice the array |
-| `takeWhile` | Take items while predicate is true |
-| `batch` | Chunk into groups of N |
-| `join` | SQL-style join (inner/left/right/full) |
-| `concat` | Join array into string |
-| `reduce` | General-purpose fold |
-| `count` / `sum` / `min` / `max` | Aggregation |
-| `first` / `last` | Single element (optional predicate) |
-| `any` / `all` | Boolean quantifiers |
-| `match` | Pattern matching |
-| `index` | Replace items with 0-based indices |
-
-### Named Lambdas
-```
-x => x.name.toLower()
-(acc, item) => acc + item.price
-```
-
-### Let Bindings
-```
-let adults = $.users[*] | where u => u.age >= 18
-let names = adults | select u => u.name
-return { names: names, count: adults | count }
-```
-
-### Pattern Matching
-```
-$.status | match
-  "active" => "#00FF00",
-  "retired" => "#FF0000",
-  _ => "#999999"
-```
-
-### Memoized Functions
-```
-let lookup = memo id => $.categories[*] | first c => c.id == id
-$.items[*] | select i => { name: i.name, category: lookup(i.catId).name }
-```
-
-### Iterate (Lazy Sequences)
-```
-iterate(1, x => x * 2) | take 5                    // [1, 2, 4, 8, 16]
-iterate({a:0, b:1}, s => {a:s.b, b:s.a+s.b})       // Fibonacci
-  | take 8 | select s => s.a                        // [0, 1, 1, 2, 3, 5, 8, 13]
-```
-
-### Spread Operator & Computed Keys
-```
-{ ...original, newProp: "added", [dynamicKey]: computedValue }
-```
-
-### 70+ Built-in Methods
-String, numeric, datetime, crypto, null-checks, object manipulation, regex, URL encoding, and more. See the [syntax reference](docs/syntax-reference.md).
-
----
-
-## Performance
-
-The .NET engine uses lazy evaluation — pipe operators stream elements without materializing intermediate arrays. `take(10)` on a 100K-element pipeline processes ~15 items, not 100K.
-
-```
-where|select|take(10) on 100K items:    0.02ms avg
-Full pipeline on 200K items (~73MB):    ~2s, 41K rows/sec
-```
-
----
-
-## Project Structure
-
-```
-Elwood/
-├── spec/test-cases/      # 68 shared conformance test cases
-├── dotnet/               # .NET implementation (C#)
-│   ├── src/Elwood.Core/  # Parser, evaluator, built-in functions
-│   ├── src/Elwood.Json/  # System.Text.Json adapter
-│   └── src/Elwood.Cli/   # CLI tool
-├── ts/                   # TypeScript implementation
-│   └── src/              # Lexer, parser, evaluator, built-ins
-└── docs/                 # Syntax reference, changelog, roadmap
-```
-
-Both implementations share the same conformance test suite (`spec/test-cases/`). Every test case includes an explanation file that serves as a tutorial.
-
----
-
-## Documentation
-
-- **[Master delivery checklist](docs/master-checklist.md)** — Milestone WBS, current work and verification evidence
-- **[Native Azure installation](infra/azure-small/README.md)** — Functions, Blob/Table/Queue, optional Service Bus and RabbitMQ ingress
-- **[Azure operations and limits](docs/azure-operations.md)** — Retention, identity, capacity, recovery, upgrades and cost
-- **[M6 review handoff](docs/m6-release-evidence.md)** — Verified behavior and remaining adoption requirements
-- **[Playground](https://max-favilli.github.io/elwood/)** — Try Elwood in your browser
-- **[Syntax Reference](docs/syntax-reference.md)** — Complete language reference
-- **[Why Functional?](docs/functional-programming.md)** — Design philosophy and functional programming concepts
-- **[Changelog](docs/changelog.md)** — Version history
-- **[Roadmap](docs/roadmap.md)** — Future plans
-- **[Test Cases](spec/test-cases/)** — 68 examples with explanations (also serve as tutorials)
-
----
-
-## Building from Source
-
-### .NET
-```bash
+```sh
 dotnet build dotnet/Elwood.slnx
 dotnet test dotnet/tests/Elwood.Core.Tests/
 ```
 
-### TypeScript
-```bash
+For the TypeScript DSL:
+
+```sh
 cd ts
-npm install
+npm ci
 npm test
 ```
 
----
+See the [documentation index](docs/README.md) for hosting, connector and integration verification. Development history and future plans live in the [changelog](docs/changelog.md) and [master checklist](docs/master-checklist.md).
 
 ## License
 

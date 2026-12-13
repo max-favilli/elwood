@@ -1,5 +1,7 @@
 # Durable processing and recovery
 
+[Documentation home](README.md) · [Pipeline introduction](pipelines.md) · [Storage retention](storage-retention.md)
+
 The provider-neutral processing contract runs in the filesystem API and the M6 native Azure Functions host. Both expose durable HTTP acceptance, attempts, configured retries, resume/replay and retention. External RabbitMQ ingestion uses the shared durable acceptance path. The legacy Redis adapter is not a supported durable hosting profile. See [Azure installation](../infra/azure-small/README.md) and [operations/limits](azure-operations.md).
 
 ## Acceptance and worker recovery

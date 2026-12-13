@@ -1,0 +1,10 @@
+{
+  "orderId": "ORD-1001",
+  "crmId": "crm-ORD-1001",
+  "customerEmail": "ada@example.test",
+  "lines": [
+    { "sku": "NOTEBOOK", "quantity": 2, "lineTotal": 25 },
+    { "sku": "PEN", "quantity": 3, "lineTotal": 6 }
+  ],
+  "total": 31
+}

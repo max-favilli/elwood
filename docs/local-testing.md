@@ -1,4 +1,6 @@
-# Local pipeline tests (M3–M5)
+# Test pipelines locally
+
+[Documentation home](README.md) · [First integration tutorial](first-integration.md) · [Drafts and deployment](management-and-deployment.md)
 
 Local tests execute a draft synchronously through `SyncExecutor`, whether its declared mode is `sync` or `async`. The declaration is preserved: an async draft needs no response output, and it is not rewritten or deployed. Tests use the current editor YAML and scripts, including unsaved changes. The execution retains the exact content hash and bundle it used.
 

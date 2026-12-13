@@ -1,5 +1,7 @@
 # Drafts, deployments and management access
 
+[Documentation home](README.md) · [Local setup](getting-started.md) · [First integration tutorial](first-integration.md)
+
 The Runtime API separates authoring from deployment. The local filesystem runtime and M6 native Azure host share this API/security contract. Azure uses a bounded Blob CAS catalog for drafts, immutable revisions and active routes. See [native installation](../infra/azure-small/README.md) and [operations](azure-operations.md); the legacy Redis startup registry is not a deployment target.
 
 ## Local startup

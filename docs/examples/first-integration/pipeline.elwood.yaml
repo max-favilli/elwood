@@ -1,0 +1,29 @@
+version: 2
+name: first-order-integration
+description: Receive an order, create a CRM record, and deliver a warehouse order
+mode: sync
+
+sources:
+  - name: order
+    trigger: http
+    endpoint: /tutorial/orders
+    map: '{ order: $ }'
+
+  - name: crm
+    trigger: pull
+    depends: order
+    from:
+      http:
+        url: http://127.0.0.1:4010/crm/orders
+        method: POST
+        body: '{ externalId: $idm.order.id, email: $idm.order.customer.email }'
+    map: '{ crm: $ }'
+
+outputs:
+  - name: warehouse
+    map: prepare-order.elwood
+    response: true
+    destinations:
+      http:
+        - url: http://127.0.0.1:4010/deliveries
+          method: POST

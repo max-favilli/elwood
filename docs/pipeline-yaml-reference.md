@@ -1,5 +1,7 @@
 # Pipeline YAML Reference
 
+[Documentation home](README.md) · [Pipeline introduction](pipelines.md) · [First integration tutorial](first-integration.md)
+
 Elwood pipelines are defined in `.elwood.yaml` files. A pipeline describes **where data comes from** (sources), **how it's transformed** (maps and scripts), and **where it goes** (outputs and destinations).
 
 The central concept is the **IDM (Intermediate Data Model)** — a shared JSON document built progressively by sources and consumed by outputs.

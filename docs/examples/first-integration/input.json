@@ -1,0 +1,8 @@
+{
+  "id": "ORD-1001",
+  "customer": { "email": "ada@example.test" },
+  "items": [
+    { "sku": "NOTEBOOK", "quantity": 2, "unitPrice": 12.5 },
+    { "sku": "PEN", "quantity": 3, "unitPrice": 2 }
+  ]
+}

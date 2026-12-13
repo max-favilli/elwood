@@ -17,7 +17,7 @@ Open **Test draft**, select **Mocks** or **Real systems**, then **Run**. The sam
 
 Each directory contains `pipeline.elwood.yaml`, `input.json`, `mocks.json`, `expected.json` and `sample.json` (portal title and explanation). There are no separate `.elwood` scripts in these examples. `expected.json` describes the deterministic **mock** outcome.
 
-Cart creation is declared **async**, demonstrating local synchronous testing without changing that definition. Live deployment of async triggers still requires M4. For now, use **Test draft**, not the deployed trigger endpoint, for this example.
+Cart creation is declared **async**, demonstrating local synchronous testing without changing that definition. The current runtime supports deployed durable async flows: explicitly save and deploy before calling a live trigger, which returns an acceptance response rather than the test result. See [durable processing](../../durable-processing.md). For a first walkthrough with local services and a synchronous response, use [Build your first integration](../../first-integration.md).
 
 ## What the services provide
 
@@ -25,7 +25,7 @@ Cart creation is declared **async**, demonstrating local synchronous testing wit
 - [DummyJSON carts](https://dummyjson.com/docs/carts) simulates cart creation at `POST https://dummyjson.com/carts/add`; it does not persist the new cart. IDs and catalog prices can differ from our fixed fixtures. Use the returned ID in the next step rather than hard-coding one.
 - [httpbin](https://httpbin.org/) supplies chosen HTTP status codes and delayed responses. Public availability, proxies or network errors may change the observed real-mode failure. A timeout can appear as “The operation was canceled.” in the current HTTP connector.
 
-Mock mode never contacts these services. The timeout fixture raises a simulated transport error immediately; it does not wait or test wall-clock timing. Real mode exercises the HTTP request deadline. These cases test M3 diagnostics and step history; automatic retries and recovery remain M4.
+Mock mode never contacts these services. The timeout fixture raises a simulated transport error immediately; it does not wait or test wall-clock timing. Real mode exercises the HTTP request deadline. These cases demonstrate diagnostics and step history. Configure automatic retries and recovery using the [durable-processing contract](../../durable-processing.md); local tests do not simulate process restarts or broker redelivery.
 
 ## Inspect delivery with Webhook.site
 

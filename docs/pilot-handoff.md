@@ -1,5 +1,7 @@
 # Elwood 0.8.0-rc.1: Deldo and Eagle consumer handoff
 
+[Documentation home](README.md) · [Pipeline introduction](pipelines.md) · [First integration tutorial](first-integration.md)
+
 This document describes the published, bounded **0.8.0-rc.1 pilot candidate**. Use the [versioned release](https://github.com/max-favilli/elwood/releases/tag/v0.8.0-rc.1) at source `08d4b49d3ccfe20fe301f4f9f1ba865bed6bcfe9`, not an arbitrary `main` checkout. Native consumer installation and business acceptance remain required before production activation.
 
 **Publication verified, 14 November at 15:25 UTC:** [release run `43604453133`](https://github.com/max-favilli/elwood/actions/runs/43604453133) passes every gate, including full 2,048-item processing/recovery/cleanup under the unchanged 60-minute budget. [NuGet Trusted Publishing](release-publishing.md) authenticated and published successfully. All six candidate NuGet packages and eight GitHub assets are public, checksums match the tested builds, and a fresh managed CLI install passes DSL evaluation, YAML validation and offline transformation. The kit's documentation was captured at tag creation; this updated handoff and the [final evidence](m7-pilot-evidence.md) record publication, earlier failed attempts and operating limitations.

@@ -1,4 +1,6 @@
-# M5 connector contracts
+# Pipeline connectors
+
+[Documentation home](README.md) · [First integration tutorial](first-integration.md) · [Connector examples](examples/connectors/README.md)
 
 The filesystem API and native Azure host support HTTP, SQL Server procedures, Azure Blob Storage, external RabbitMQ ingress and Event Grid webhooks through the shared engine, revision snapshots, diagnostics, checkpoints and [retry/recovery policies](durable-processing.md). Azure hosting uses Blob/Table with Storage Queue or Service Bus internal scheduling; RabbitMQ requires an always-running ingress host. See [installation](../infra/azure-small/README.md) and [verified scope](m6-release-evidence.md).
 

@@ -1,229 +1,81 @@
-# Getting Started with Elwood
+# Run Elwood locally
 
-This guide covers running the Elwood Portal and Runtime API locally for pipeline development and testing.
+[Documentation home](README.md) · [What is Elwood Pipelines?](pipelines.md) · [First integration tutorial](first-integration.md)
 
----
+This guide starts the **Runtime API and portal** for local pipeline development. The runtime stores local drafts and execution history on disk. No Azure account, Redis or Docker is required for the first HTTP integration.
 
-## Prerequisites
+For a deployed installation, use the [published pilot handoff](pilot-handoff.md) and [Azure installer](../infra/azure-small/README.md).
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Node.js 20+](https://nodejs.org/)
-- Git
+## 1. Install prerequisites
 
-## Repositories
+- Git.
+- Node.js **22+** and npm.
+- The .NET SDK selected by the backend's [global.json](../global.json), currently a .NET 10 SDK with roll-forward to later .NET 10 minor versions.
+- Available local ports **3000** (portal) and **5000** (Runtime API). The first tutorial also uses **4010** for its demo systems.
 
-| Repo | What | Clone |
-|---|---|---|
-| **elwood** | Runtime engine, API, pipeline library | `git clone https://github.com/max-favilli/elwood.git` |
-| **elwood-portal** | Web management UI | `git clone https://github.com/max-favilli/elwood-portal.git` |
+## 2. Clone both repositories side by side
 
-Clone both side by side:
+From your chosen workspace folder:
+
+```sh
+git clone https://github.com/max-favilli/elwood.git
+git clone https://github.com/max-favilli/elwood-portal.git
 ```
-your-workspace/
-├── Elwood/           (or elwood/)
+
+If the repositories already exist, use those checkouts. The portal launcher expects these sibling names:
+
+```text
+workspace/
+├── elwood/
 └── elwood-portal/
 ```
 
----
+The walkthrough uses the examples in this repository and the `0.8.0-rc.1` runtime contract. The release handoff pins artifacts for cloud deployment separately.
 
-## Quick Start
+## 3. Start both applications
 
-### 1. Install portal dependencies (one-time)
+From **`workspace/elwood-portal`**:
 
-```bash
-cd elwood-portal
-npm install
+```sh
+npm ci
+npm run dev:all
 ```
 
-### 2. Start the Runtime API + Portal
+Leave this terminal running. The first startup builds the backend and compiles the portal. Open **http://localhost:3000** once both are ready. The Runtime API listens at **http://localhost:5000**; `/api/health` is its basic health endpoint.
 
-```powershell
-cd elwood-portal
-.\start-dev.ps1
+The PowerShell `start-dev.ps1` and shell `start-dev.sh` wrappers invoke the same launcher. `npm run dev` alone starts only the portal. Ctrl+C in the launcher terminal stops both applications.
+
+## 4. Sign in to management
+
+The development launcher explicitly enables **loopback-only management access**. The runtime prints the path of a generated token file, normally:
+
+```text
+elwood/dotnet/src/Elwood.Runtime.Api/.elwood/state/management-token
 ```
 
-This starts:
-- **Runtime API** at http://localhost:5000
-- **Portal** at http://localhost:3000
+Open the printed file locally and paste its contents into the portal's management sign-in field. Keep it private; do not commit it or put it in pipeline YAML. The portal retains the token in this browser tab's session storage. The standalone DSL playground is available without management sign-in.
 
-Open http://localhost:3000 in your browser.
+If you start the API independently, it denies management access until identities or explicit local development access are configured. See [management access](management-and-deployment.md#local-startup).
 
-### 3. Create your first pipeline
+## 5. Build the first integration
 
-1. Click **Pipelines** in the sidebar
-2. Click **New Pipeline**
-3. Enter a pipeline ID (e.g., `my-first-pipeline`)
-4. Edit the YAML and add `.elwood` scripts in the file tree
-5. Click **Save**, then **Validate**
+Continue with **[Build your first integration](first-integration.md)**. It supplies the YAML, transformation script, input, mock fixtures, a local CRM/warehouse server and a client for the deployed endpoint.
 
-### 4. Test scripts in the Playground
+The workflow is **Save draft → Validate → Test draft → Deploy**. A saved draft does not expose a live trigger. Test draft requires an explicit **Mocks** or **Real systems** selection.
 
-Click **Playground** in the sidebar. Write Elwood expressions, provide JSON input, press **Ctrl+Enter** to evaluate. Browse the 86 built-in examples for learning.
+## Local troubleshooting
 
-### 5. Test the full pipeline via HTTP trigger
-
-```bash
-curl -X POST http://localhost:5000/api/v1/trigger/your/endpoint \
-  -H "Content-Type: application/json" \
-  -d '{"your": "payload"}'
-```
-
-The trigger endpoint matches against the `endpoint:` field in your pipeline YAML.
-
----
-
-## Configuration
-
-### Secrets (pipeline-level)
-
-Pipelines reference secrets via `${KEY}` or `$secrets.path` in YAML. These are resolved from:
-
-1. **`secrets.json`** (local file, next to the API) — for development
-2. **Azure App Configuration** — for production / shared environments
-3. **Environment variables** (`ELWOOD_SECRET_` prefix) — fallback
-
-Create `secrets.json` in the API directory (`Elwood/dotnet/src/Elwood.Runtime.Api/`):
-
-```json
-{
-  "MY-API-URL": "https://api.example.com",
-  "MY-API-KEY": "secret-value"
-}
-```
-
-This file is gitignored. Keys can use any format (dashes, dots, camelCase).
-
-### Azure App Configuration (optional)
-
-To connect to Azure App Configuration instead of (or in addition to) `secrets.json`:
-
-Create `appsettings.Development.json` in the API directory:
-
-```json
-{
-  "Elwood": {
-    "AppConfiguration": "Endpoint=https://your-config.azconfig.io;Id=...;Secret=...",
-    "AppConfigurationLabel": "dev"
-  }
-}
-```
-
-The label selects the environment. Same App Configuration store, different values per label.
-
-Resolution priority: `secrets.json` → App Configuration → environment variables.
-
-### Application Insights (optional)
-
-Add to `appsettings.Development.json`:
-
-```json
-{
-  "APPLICATIONINSIGHTS_CONNECTION_STRING": "InstrumentationKey=...;IngestionEndpoint=..."
-}
-```
-
-All pipeline executions are logged with `ExecutionId` as a custom dimension. Query in Application Insights: `customDimensions.ExecutionId == "your-id"` to see everything that happened in one execution.
-
----
-
-## Pipeline YAML Structure
-
-```yaml
-version: 2
-name: my-pipeline
-description: What this pipeline does
-mode: sync                          # sync (returns response) or async (queue-based)
-ttlSeconds: 259200                  # data retention (3 days)
-
-sources:
-  - name: trigger
-    trigger: http
-    endpoint: /my/endpoint          # URL path for HTTP trigger
-    contentType: json
-    map: trigger-map.elwood         # transform incoming data → IDM
-    auth:                           # optional — basic auth for callers
-      type: basic
-      user: my-user
-      password: $secrets.myPassword
-
-  - name: api-call
-    trigger: pull
-    depends: trigger                # runs after trigger completes
-    from:
-      http:
-        url: ${MY-API-URL}/endpoint
-        method: POST
-        user: ${MY-API-USER}        # basic auth for the API call
-        password: ${MY-API-PASSWORD}
-        body: $.request             # POST body from the IDM
-        acceptedStatusCodes: "2xx,4xx,5xx"
-        connectionTimeout: 30000
-    map: response-map.elwood
-
-outputs:
-  - name: api-response
-    response: true                  # returned to the HTTP caller (sync mode)
-    responseStatusCode: $.statusCode  # dynamic HTTP status from data
-    map: output.elwood
-```
-
-### Key concepts
-
-- **Sources** fetch data and build the **IDM** (Intermediate Data Model)
-- **Outputs** consume the IDM and deliver results
-- **`.elwood` scripts** are transformation functions — `$` is the input, `$idm` is the accumulated data
-- **`response: true`** marks which output is returned to the HTTP caller (sync mode)
-
----
-
-## Elwood Scripts (.elwood)
-
-Scripts use the Elwood DSL — pipes, lambdas, JSONPath navigation:
-
-```elwood
-// Filter active items and transform
-$.items[*]
-  | where .status == "active"
-  | select { id: .id, name: .name.toUpper() }
-```
-
-```elwood
-// Script with variables
-let products = $idm.catalog.products
-let enriched = $.orders[*] | select o => {
-  ...o,
-  productName: products | first p => p.sku == o.sku | select .name
-}
-return { orders: enriched }
-```
-
-Test scripts in the **Playground** before using them in pipelines.
-
----
-
-## API Endpoints
-
-| Method | URL | Purpose |
-|---|---|---|
-| `GET` | `/api/health` | Health check |
-| `GET` | `/api/pipelines` | List all pipelines |
-| `POST` | `/api/pipelines/{id}` | Create pipeline |
-| `PUT` | `/api/pipelines/{id}` | Update pipeline |
-| `DELETE` | `/api/pipelines/{id}` | Delete pipeline |
-| `POST` | `/api/pipelines/{id}/validate` | Validate pipeline YAML |
-| `POST` | `/api/v1/trigger/{path}` | **HTTP trigger** — execute pipeline by endpoint URL |
-| `POST` | `/api/executions` | Execute pipeline by ID |
-| `GET` | `/api/executions` | List recent executions |
-| `GET` | `/api/executions/{id}` | Get execution details |
-| `GET` | `/api/metrics` | Running/completed/failed counts |
-
----
-
-## Keyboard Shortcuts (Portal)
-
-| Shortcut | Action |
+| Symptom | Check |
 |---|---|
-| `Ctrl+S` | Save pipeline |
-| `Ctrl+B` | Toggle sidebar |
-| `Ctrl+E` | Toggle file tree |
-| `Ctrl+Enter` | Run (in Playground) |
+| Launcher cannot find the API | Both repositories must be siblings named `elwood` and `elwood-portal`. |
+| Port already in use | Use the existing development session or stop the process you started on that port. Do not start a second copy over it. |
+| Portal opens but cannot reach the API | Confirm the Runtime API is running on port 5000. Check `.env.local` for an old `NEXT_PUBLIC_API_URL` pointing elsewhere. Restart the portal after changing it. |
+| Management requests return 401 | Use the token file printed by this API instance and a loopback URL. Do not reuse a token from another installation. |
+| Trigger returns 404 | Save and explicitly deploy the pipeline; use `/api/v1/trigger/` followed by its YAML endpoint. |
+| Validate succeeds but a real test fails | Validation does not prove a destination is reachable. Inspect Steps and data, then check the URL, service and secret grants. |
+
+## Connecting actual systems
+
+The tutorial needs no connector secrets. For real credentials, use host-owned secret providers and pipeline-specific **Test** and **Run** grants as described in [management and deployment](management-and-deployment.md#secret-and-filesystem-boundaries). Putting a secret in a provider does not grant every pipeline access to it.
+
+Use the [connector guide](connectors.md) for supported authentication and fields. Use [local testing](local-testing.md) for fixtures and API access. Shared/cloud deployments require their own identities, HTTPS, retention bootstrap and installation checks; `dev:all` is the local development launcher.

@@ -1,5 +1,7 @@
 # Elwood: live-platform handoff for another project and AI session
 
+For a general introduction to implemented behavior, start with [What is Elwood Pipelines?](pipelines.md) and the [first integration tutorial](first-integration.md). The [documentation index](README.md) separates user guides from product vision and delivery history.
+
 Prepared 6 October 2026; adoption guidance updated 6 November 2026 for projects using the versioned pilot release.
 
 For concrete pilot installation and current supported behavior, use the [versioned Deldo/Eagle handoff](pilot-handoff.md). This earlier document describes the vision; it does not supersede the release-specific limits or installation checks.
