@@ -33,7 +33,7 @@ The runtime provides:
 - Explicit real/mock testing and an optional Azure/Redis profile for concurrent work items and selected item recovery.
 - Configurable retention, defaulting to 30 days for execution history and delivered Blob outputs.
 
-The documented **[0.8.0-rc.1 pilot release](https://github.com/max-favilli/elwood/releases/tag/v0.8.0-rc.1)** supplies runtime archives, NuGet packages, native Azure templates and a consumer installation kit. Core remains at 0.7.26. AWS and Google Cloud adapters/installers are planned, with no release dates committed yet; the wider Eagle workload also remains future work. Use the [release handoff](docs/pilot-handoff.md) for supported profiles, measured limits and installation acceptance.
+The documented **[0.8.0-rc.1 pilot release](https://github.com/max-favilli/elwood/releases/tag/v0.8.0-rc.1)** supplies runtime archives, NuGet packages, native Azure templates and a consumer installation kit. That immutable pilot bundles Core 0.7.26; DSL package releases advance independently. AWS and Google Cloud adapters/installers are planned, with no release dates committed yet; the wider Eagle workload also remains future work. Use the [release handoff](docs/pilot-handoff.md) for supported profiles, measured limits and installation acceptance.
 
 ### Build your first integration
 
@@ -61,6 +61,8 @@ Then follow **[Build your first integration](docs/first-integration.md)**. You w
 | Track future work | [Master checklist](docs/master-checklist.md) · [Implementation plan](docs/implementation-plan.md) |
 
 ## Use the DSL independently
+
+DSL **0.7.27** aligns `Elwood.Core`, `Elwood.Json` and `@elwood-lang/core`, adding keyword property names such as `$.from.address`. Upgrade both engines together when sharing scripts between .NET and TypeScript. Existing CLI/runtime bundles retain their packaged engine version; this patch releases the libraries only. See the [changelog](docs/changelog.md).
 
 Elwood combines JSONPath navigation, pipe operators, lambdas and built-in methods:
 

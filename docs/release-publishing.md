@@ -32,12 +32,16 @@ This confirms NuGet accepts the workflow identity and issues a temporary credent
 
 ## Normal release and recovery
 
+The immutable tag determines the release scope. A tag matching all three runtime host versions uses the full platform release gates and artifacts. A tag matching the aligned **Core, Json and TypeScript** versions, while runtime hosts retain a different version, uses the **DSL-only** path. Inconsistent versions fail before publication.
+
+A coordinated DSL release verifies both publishing identities, runs all .NET non-integration regressions (including dependent packages and shared conformance), builds/tests TypeScript, and packs only `Elwood.Core`, `Elwood.Json` and `@elwood-lang/core`. Core must be publicly downloadable before Json is pushed. The GitHub Release contains those package archives and checksums; it does not republish unchanged Pipeline packages, native CLI binaries or runtime installation bundles. Their existing release tags remain the installation references. npm authentication is required: a missing credential fails rather than silently skipping one half of the release.
+
 Pushing a `v*` version tag triggers `.github/workflows/release.yml`. A manual run from `main` can publish an **existing** tag using the latest workflow, for example:
 
 ```powershell
 gh workflow run release.yml --repo max-favilli/elwood --ref main -f tag=v0.8.0-rc.1
 ```
 
-The workflow resolves `refs/tags/<tag>` once, then uses that exact commit for every test, native build, runtime bundle and package. It repeats all release verification gates before publishing; this is not a bypass for failed tests. The source tag is not moved. Bundles record the tag's source commit, even when the workflow itself runs from a newer `main` commit. Manual runs from other branches are skipped. Rebuilt ZIP bytes may differ from earlier attempts, so verify the checksums and provenance of the **new run's** artifacts before recording publication evidence.
+The workflow resolves `refs/tags/<tag>` once, then uses that exact commit for every test, native build, runtime bundle and package. It repeats all verification gates for the selected release scope before publishing; failed gates cannot be bypassed. The source tag is not moved. Bundles record the tag's source commit, even when the workflow itself runs from a newer `main` commit. Manual runs from other branches are skipped. Rebuilt ZIP bytes may differ from earlier attempts, so verify the checksums and provenance of the **new run's** artifacts before recording publication evidence.
 
 Use this manual path when fixing the workflow itself: GitHub's ordinary rerun uses the original workflow revision, including its old authentication configuration. Unchanged npm/NuGet versions are skipped. A tag alone, successful build, or downloadable Actions artifact does not prove publication. Confirm the public candidate packages and GitHub Release assets before closing the handoff checklist.

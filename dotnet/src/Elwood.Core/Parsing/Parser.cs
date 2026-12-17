@@ -352,7 +352,7 @@ public sealed class Parser
             if (Match(TokenKind.Dot))
             {
                 var start = Previous.Span;
-                var name = Expect(TokenKind.Identifier, "Expected property name after '.'").Text;
+                var name = ExpectPropertyName("Expected property name after '.'").Text;
 
                 // Check if it's a method call: .name(
                 if (Match(TokenKind.LeftParen))
@@ -372,7 +372,7 @@ public sealed class Parser
             else if (Match(TokenKind.QuestionDot))
             {
                 var start = Previous.Span;
-                var name = Expect(TokenKind.Identifier, "Expected property name after '?.'").Text;
+                var name = ExpectPropertyName("Expected property name after '?.'").Text;
 
                 // Check if it's a method call: ?.name(
                 if (Match(TokenKind.LeftParen))
@@ -539,11 +539,11 @@ public sealed class Parser
             if (Check(TokenKind.QuestionDot))
             {
                 Advance(); // consume ?.
-                if (Check(TokenKind.Identifier))
+                if (IsPropertyName(Current.Kind))
                 {
                     var optTok = Advance();
                     segments.Add(new PropertySegment(optTok.Text, optTok.Span, Optional: true));
-                    segments.AddRange(ParsePathSegments());
+                    segments.AddRange(ParsePathSegments(parseFirst: false));
                 }
             }
             // else: standalone $
@@ -567,12 +567,13 @@ public sealed class Parser
         return path;
     }
 
-    private List<PathSegment> ParsePathSegments()
+    private List<PathSegment> ParsePathSegments(bool parseFirst = true)
     {
         var segments = new List<PathSegment>();
 
-        // First segment after $. must be an identifier
-        if (Check(TokenKind.Identifier))
+        // Only $. introduces a bare first name. After $?.name, require a separator
+        // so a following keyword (for example reduce's "from") stays in its grammar.
+        if (parseFirst && IsPropertyName(Current.Kind))
         {
             var tok = Advance();
             var seg = new PropertySegment(tok.Text, tok.Span);
@@ -586,19 +587,19 @@ public sealed class Parser
         {
             if (Match(TokenKind.DotDot))
             {
-                var nameTok = Expect(TokenKind.Identifier, "Expected property name after '..'");
+                var nameTok = ExpectPropertyName("Expected property name after '..'");
                 segments.Add(new RecursiveDescentSegment(nameTok.Text, nameTok.Span));
             }
             else if (Check(TokenKind.QuestionDot))
             {
-                // Lookahead: if ?.identifier( then stop — it's a method call, not a path segment
-                if (PeekAt(1)?.Kind == TokenKind.Identifier && PeekAt(2)?.Kind == TokenKind.LeftParen)
+                // A property-name token followed by '(' is a method call, including keywords.
+                if (IsPropertyName(PeekAt(1)?.Kind) && PeekAt(2)?.Kind == TokenKind.LeftParen)
                 {
                     break; // let ParsePostfix() handle ?.method()
                 }
 
                 Advance(); // consume the ?.
-                if (Check(TokenKind.Identifier))
+                if (IsPropertyName(Current.Kind))
                 {
                     var optTok = Advance();
                     segments.Add(new PropertySegment(optTok.Text, optTok.Span, Optional: true));
@@ -606,19 +607,19 @@ public sealed class Parser
                 }
                 else
                 {
-                    break; // ?. not followed by identifier — let caller handle
+                    break; // ?. not followed by a property name — let caller handle
                 }
             }
             else if (Check(TokenKind.Dot) && !Check(TokenKind.DotDot))
             {
-                // Lookahead: if .identifier( then stop — it's a method call, not a path segment
-                if (Check(TokenKind.Dot) && PeekAt(1)?.Kind == TokenKind.Identifier && PeekAt(2)?.Kind == TokenKind.LeftParen)
+                // A property-name token followed by '(' is a method call, including keywords.
+                if (IsPropertyName(PeekAt(1)?.Kind) && PeekAt(2)?.Kind == TokenKind.LeftParen)
                 {
                     break; // let ParsePostfix() handle .method()
                 }
 
                 Advance(); // consume the dot
-                if (Check(TokenKind.Identifier))
+                if (IsPropertyName(Current.Kind))
                 {
                     var tok = Advance();
                     var seg = new PropertySegment(tok.Text, tok.Span);
@@ -628,7 +629,7 @@ public sealed class Parser
                 }
                 else
                 {
-                    break; // dot not followed by identifier — let caller handle
+                    break; // dot not followed by a property name — let caller handle
                 }
             }
             else if (Check(TokenKind.LeftBracket))
@@ -736,8 +737,8 @@ public sealed class Parser
 
                 var key = Current.Text;
 
-                // Key can be identifier or string literal
-                if (Check(TokenKind.Identifier))
+                // Unquoted word keys include keywords; other keys remain quoted/computed.
+                if (IsPropertyName(Current.Kind))
                     Advance();
                 else if (Check(TokenKind.StringLiteral))
                     Advance();
@@ -931,6 +932,20 @@ public sealed class Parser
     private Token Expect(TokenKind kind, string message)
     {
         if (Check(kind)) return Advance();
+        throw Error(message);
+    }
+
+    // Keywords keep their normal token kinds everywhere outside property-name positions.
+    private static bool IsPropertyName(TokenKind? kind) => kind is
+        TokenKind.Identifier or TokenKind.Let or TokenKind.If or TokenKind.Then or
+        TokenKind.Else or TokenKind.Match or TokenKind.Return or TokenKind.TrueLiteral or
+        TokenKind.FalseLiteral or TokenKind.NullLiteral or TokenKind.Asc or TokenKind.Desc or
+        TokenKind.On or TokenKind.Equals or TokenKind.Into or TokenKind.From or
+        TokenKind.Memo or TokenKind.Underscore;
+
+    private Token ExpectPropertyName(string message)
+    {
+        if (IsPropertyName(Current.Kind)) return Advance();
         throw Error(message);
     }
 

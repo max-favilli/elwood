@@ -1,0 +1,25 @@
+return {
+  byKeyword: {
+    let: [$.let, $?.let, $.nested.let, $?.nested?.let, $.items[*].let, $.items[*]?.let, ($.nested).let, ($.nested)?.let],
+    if: [$.if, $?.if, $.nested.if, $?.nested?.if, $.items[*].if, $.items[*]?.if, ($.nested).if, ($.nested)?.if],
+    then: [$.then, $?.then, $.nested.then, $?.nested?.then, $.items[*].then, $.items[*]?.then, ($.nested).then, ($.nested)?.then],
+    else: [$.else, $?.else, $.nested.else, $?.nested?.else, $.items[*].else, $.items[*]?.else, ($.nested).else, ($.nested)?.else],
+    match: [$.match, $?.match, $.nested.match, $?.nested?.match, $.items[*].match, $.items[*]?.match, ($.nested).match, ($.nested)?.match],
+    return: [$.return, $?.return, $.nested.return, $?.nested?.return, $.items[*].return, $.items[*]?.return, ($.nested).return, ($.nested)?.return],
+    true: [$.true, $?.true, $.nested.true, $?.nested?.true, $.items[*].true, $.items[*]?.true, ($.nested).true, ($.nested)?.true],
+    false: [$.false, $?.false, $.nested.false, $?.nested?.false, $.items[*].false, $.items[*]?.false, ($.nested).false, ($.nested)?.false],
+    null: [$.null, $?.null, $.nested.null, $?.nested?.null, $.items[*].null, $.items[*]?.null, ($.nested).null, ($.nested)?.null],
+    asc: [$.asc, $?.asc, $.nested.asc, $?.nested?.asc, $.items[*].asc, $.items[*]?.asc, ($.nested).asc, ($.nested)?.asc],
+    desc: [$.desc, $?.desc, $.nested.desc, $?.nested?.desc, $.items[*].desc, $.items[*]?.desc, ($.nested).desc, ($.nested)?.desc],
+    on: [$.on, $?.on, $.nested.on, $?.nested?.on, $.items[*].on, $.items[*]?.on, ($.nested).on, ($.nested)?.on],
+    equals: [$.equals, $?.equals, $.nested.equals, $?.nested?.equals, $.items[*].equals, $.items[*]?.equals, ($.nested).equals, ($.nested)?.equals],
+    into: [$.into, $?.into, $.nested.into, $?.nested?.into, $.items[*].into, $.items[*]?.into, ($.nested).into, ($.nested)?.into],
+    from: [$.from, $?.from, $.nested.from, $?.nested?.from, $.items[*].from, $.items[*]?.from, ($.nested).from, ($.nested)?.from],
+    memo: [$.memo, $?.memo, $.nested.memo, $?.nested?.memo, $.items[*].memo, $.items[*]?.memo, ($.nested).memo, ($.nested)?.memo],
+    _: [$._, $?._, $.nested._, $?.nested?._, $.items[*]._, $.items[*]?._, ($.nested)._, ($.nested)?._]
+  },
+  email: $.mail.from.address == 'a@b.c',
+  interpolated: `{$.mail.from.address}`,
+  literals: [true, false, null],
+  reduced: [1, 2] | reduce (acc, x) => acc + x from 10
+}

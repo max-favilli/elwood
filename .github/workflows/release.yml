@@ -29,6 +29,7 @@ jobs:
     outputs:
       tag: ${{ steps.source.outputs.tag }}
       commit: ${{ steps.source.outputs.commit }}
+      scope: ${{ steps.source.outputs.scope }}
     env:
       RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
@@ -43,6 +44,24 @@ jobs:
         run: |
           echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, xml.etree.ElementTree as ET
+          from pathlib import Path
+          version = os.environ['RELEASE_TAG'][1:]
+          def project_version(name):
+              return ET.parse(f'dotnet/src/{name}/{name}.csproj').findtext('.//Version')
+          hosts = ['Elwood.Runtime.Api', 'Elwood.Runtime.Azure.Functions', 'Elwood.Runtime.Azure.Ingress']
+          host_versions = [project_version(host) for host in hosts]
+          if all(host_version == version for host_version in host_versions):
+              print('scope=platform')
+          elif version in host_versions:
+              raise SystemExit('Runtime host versions disagree; refusing a partial platform release.')
+          elif (project_version('Elwood.Core') == project_version('Elwood.Json') ==
+                json.loads(Path('ts/package.json').read_text())['version'] == version):
+              print('scope=dsl')
+          else:
+              raise SystemExit('Tag must match all runtime hosts or the aligned Core/Json/TypeScript DSL versions.')
+          PY
 
   nuget-auth:
     name: Verify NuGet Trusted Publishing policy
@@ -64,7 +83,7 @@ jobs:
   test:
     name: Test
     needs: [source, nuget-auth]
-    if: inputs.verify-nuget-login-only != true
+    if: inputs.verify-nuget-login-only != true && needs.source.outputs.scope == 'platform'
     uses: ./.github/workflows/ci.yml
     with:
       source-ref: ${{ needs.source.outputs.commit }}
@@ -185,10 +204,137 @@ jobs:
       # ts-parquet not published — hyparquet is async-only and Elwood's TS extension API
       # is sync-only. See docs/known-issues.md. Tracked as a follow-up.
 
+  dsl-test:
+    name: Verify coordinated DSL release
+    needs: [source, nuget-auth]
+    if: inputs.verify-nuget-login-only != true && needs.source.outputs.scope == 'dsl'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Verify npm publishing identity before release work
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo 'NPM_TOKEN is required for a coordinated DSL release.'; exit 1; }
+          npm whoami
+      - name: .NET language, conformance and dependent-package regressions
+        run: dotnet test dotnet/Elwood.slnx -c Release --filter "Category!=Integration" --verbosity minimal
+      - name: TypeScript build, language and conformance regressions
+        working-directory: ts
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+  dsl-publish:
+    name: Publish Core, Json and TypeScript DSL
+    needs: [source, dsl-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.source.outputs.commit }}
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Pack aligned DSL packages
+        run: |
+          dotnet pack dotnet/src/Elwood.Core -c Release -o artifacts/nuget
+          dotnet pack dotnet/src/Elwood.Json -c Release -o artifacts/nuget
+          mkdir -p artifacts/npm
+          cd ts
+          npm ci
+          npm run build
+          npm pack --pack-destination ../artifacts/npm
+      - name: NuGet Trusted Publishing login
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+      - name: Publish Core and verify availability before Json
+        env:
+          NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          RELEASE_TAG: ${{ needs.source.outputs.tag }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          dotnet nuget push "artifacts/nuget/Elwood.Core.$VERSION.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent --output /dev/null "https://api.nuget.org/v3-flatcontainer/elwood.core/$VERSION/elwood.core.$VERSION.nupkg"; then
+              dotnet nuget push "artifacts/nuget/Elwood.Json.$VERSION.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'Core is not available yet; refusing to publish Json.'
+          exit 1
+      - name: Publish the tested npm package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          RELEASE_TAG: ${{ needs.source.outputs.tag }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          test -n "$NODE_AUTH_TOKEN" || { echo 'NPM_TOKEN is required.'; exit 1; }
+          if npm view "@elwood-lang/core@$VERSION" version >/dev/null 2>&1; then
+            echo "@elwood-lang/core@$VERSION is already published - skipping"
+          else
+            npm publish "artifacts/npm/elwood-lang-core-$VERSION.tgz" --access public
+          fi
+      - uses: actions/upload-artifact@v5
+        with:
+          name: elwood-dsl-packages
+          path: |
+            artifacts/nuget/*.nupkg
+            artifacts/npm/*.tgz
+
+  dsl-release:
+    name: Create DSL GitHub Release
+    needs: [source, dsl-publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: elwood-dsl-packages
+          path: release
+      - name: Record package checksums
+        working-directory: release
+        run: sha256sum nuget/*.nupkg npm/*.tgz > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.source.outputs.tag }}
+          name: Elwood DSL ${{ needs.source.outputs.tag }}
+          prerelease: ${{ contains(needs.source.outputs.tag, '-') }}
+          generate_release_notes: true
+          body: |
+            Coordinated DSL release: Elwood.Core, Elwood.Json and @elwood-lang/core share this version.
+            Pipeline runtime packages and native runtime bundles keep their existing versions.
+            See docs/changelog.md at this tag for language changes and upgrade guidance.
+          files: |
+            release/nuget/*.nupkg
+            release/npm/*.tgz
+            release/SHA256SUMS.txt
+
   native-binaries:
     name: Native AOT (${{ matrix.os }})
     needs: [source, nuget-auth]
-    if: inputs.verify-nuget-login-only != true
+    if: inputs.verify-nuget-login-only != true && needs.source.outputs.scope == 'platform'
     strategy:
       matrix:
         include:
@@ -229,7 +375,7 @@ jobs:
   runtime-bundles:
     name: Runtime and consumer installation kit
     needs: [source, nuget-auth]
-    if: inputs.verify-nuget-login-only != true
+    if: inputs.verify-nuget-login-only != true && needs.source.outputs.scope == 'platform'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5

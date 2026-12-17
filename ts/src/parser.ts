@@ -28,6 +28,20 @@ function spanBetween(start: SourceSpan, end: SourceSpan): SourceSpan {
   return { start: start.start, end: end.end, line: start.line, column: start.column };
 }
 
+// Keywords keep their normal token kinds everywhere outside property-name positions.
+function isPropertyName(kind: TokenKind | undefined): boolean {
+  switch (kind) {
+    case TokenKind.Identifier: case TokenKind.Let: case TokenKind.If: case TokenKind.Then:
+    case TokenKind.Else: case TokenKind.Match: case TokenKind.Return: case TokenKind.TrueLiteral:
+    case TokenKind.FalseLiteral: case TokenKind.NullLiteral: case TokenKind.Asc: case TokenKind.Desc:
+    case TokenKind.On: case TokenKind.Equals: case TokenKind.Into: case TokenKind.From:
+    case TokenKind.Memo: case TokenKind.Underscore:
+      return true;
+    default:
+      return false;
+  }
+}
+
 class Parser {
   private pos = 0;
   private pipeDepth = 0;
@@ -294,7 +308,7 @@ class Parser {
       if (this.match(TokenKind.Dot) || this.match(TokenKind.QuestionDot)) {
         const optional = this.previous().kind === TokenKind.QuestionDot;
         const start = this.previous().span;
-        const name = this.expect(TokenKind.Identifier, `Expected property name after '${optional ? '?.' : '.'}'`).text;
+        const name = this.expectPropertyName(`Expected property name after '${optional ? '?.' : '.'}'`).text;
         if (this.match(TokenKind.LeftParen)) {
           const args = this.parseArgList();
           this.expect(TokenKind.RightParen, "Expected ')'");
@@ -419,10 +433,10 @@ class Parser {
       // $?. — optional chaining on root
       if (this.check(TokenKind.QuestionDot)) {
         this.advance(); // consume ?.
-        if (this.check(TokenKind.Identifier)) {
+        if (isPropertyName(this.current().kind)) {
           const optTok = this.advance();
           segments.push({ type: 'Property', name: optTok.text, optional: true, span: optTok.span });
-          segments.push(...this.parsePathSegments());
+          segments.push(...this.parsePathSegments(false));
         }
       }
     }
@@ -442,10 +456,11 @@ class Parser {
     return { type: 'Path', segments, isRooted: true, span: this.span(start) };
   }
 
-  private parsePathSegments(): PathSegment[] {
+  private parsePathSegments(parseFirst = true): PathSegment[] {
     const segments: PathSegment[] = [];
 
-    if (this.check(TokenKind.Identifier)) {
+    // After $?.name, require a separator; do not consume a keyword such as reduce's "from".
+    if (parseFirst && isPropertyName(this.current().kind)) {
       const tok = this.advance();
       const seg: PathSegment = { type: 'Property', name: tok.text, span: tok.span };
       if (this.match(TokenKind.Question)) seg.optional = true;
@@ -454,20 +469,21 @@ class Parser {
 
     while (true) {
       if (this.match(TokenKind.DotDot)) {
-        const nameTok = this.expect(TokenKind.Identifier, "Expected name after '..'");
+        const nameTok = this.expectPropertyName("Expected name after '..'");
         segments.push({ type: 'RecursiveDescent', name: nameTok.text, span: nameTok.span });
       } else if (this.check(TokenKind.QuestionDot)) {
+        if (isPropertyName(this.peekAt(1)?.kind) && this.peekAt(2)?.kind === TokenKind.LeftParen) break;
         this.advance();
-        if (this.check(TokenKind.Identifier)) {
+        if (isPropertyName(this.current().kind)) {
           const optTok = this.advance();
           segments.push({ type: 'Property', name: optTok.text, optional: true, span: optTok.span });
           this.match(TokenKind.Question); // tolerate redundant trailing ?
         } else break;
       } else if (this.check(TokenKind.Dot) && !this.check(TokenKind.DotDot)) {
-        // Stop if .identifier( — it's a method call
-        if (this.peekAt(1)?.kind === TokenKind.Identifier && this.peekAt(2)?.kind === TokenKind.LeftParen) break;
+        // Stop before a method call, including keyword names.
+        if (isPropertyName(this.peekAt(1)?.kind) && this.peekAt(2)?.kind === TokenKind.LeftParen) break;
         this.advance();
-        if (this.check(TokenKind.Identifier)) {
+        if (isPropertyName(this.current().kind)) {
           const tok = this.advance();
           const seg: PathSegment = { type: 'Property', name: tok.text, span: tok.span };
           if (this.match(TokenKind.Question)) seg.optional = true;
@@ -552,7 +568,7 @@ class Parser {
         }
 
         let key: string;
-        if (this.check(TokenKind.Identifier)) key = this.advance().text;
+        if (isPropertyName(this.current().kind)) key = this.advance().text;
         else if (this.check(TokenKind.StringLiteral)) key = this.advance().text;
         else throw this.error(`Expected property name, got '${this.current().text}'`);
 
@@ -683,6 +699,11 @@ class Parser {
 
   private expect(kind: TokenKind, message: string): Token {
     if (this.check(kind)) return this.advance();
+    throw this.error(message);
+  }
+
+  private expectPropertyName(message: string): Token {
+    if (isPropertyName(this.current().kind)) return this.advance();
     throw this.error(message);
   }
 

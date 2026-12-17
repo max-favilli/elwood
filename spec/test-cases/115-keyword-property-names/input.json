@@ -1,0 +1,83 @@
+{
+  "let": 1,
+  "if": 2,
+  "then": 3,
+  "else": 4,
+  "match": 5,
+  "return": 6,
+  "true": 7,
+  "false": 8,
+  "null": 9,
+  "asc": 10,
+  "desc": 11,
+  "on": 12,
+  "equals": 13,
+  "into": 14,
+  "from": 15,
+  "memo": 16,
+  "_": 17,
+  "nested": {
+    "let": 1,
+    "if": 2,
+    "then": 3,
+    "else": 4,
+    "match": 5,
+    "return": 6,
+    "true": 7,
+    "false": 8,
+    "null": 9,
+    "asc": 10,
+    "desc": 11,
+    "on": 12,
+    "equals": 13,
+    "into": 14,
+    "from": 15,
+    "memo": 16,
+    "_": 17
+  },
+  "items": [
+    {
+      "let": 1,
+      "if": 2,
+      "then": 3,
+      "else": 4,
+      "match": 5,
+      "return": 6,
+      "true": 7,
+      "false": 8,
+      "null": 9,
+      "asc": 10,
+      "desc": 11,
+      "on": 12,
+      "equals": 13,
+      "into": 14,
+      "from": 15,
+      "memo": 16,
+      "_": 17
+    },
+    {
+      "let": 1,
+      "if": 2,
+      "then": 3,
+      "else": 4,
+      "match": 5,
+      "return": 6,
+      "true": 7,
+      "false": 8,
+      "null": 9,
+      "asc": 10,
+      "desc": 11,
+      "on": 12,
+      "equals": 13,
+      "into": 14,
+      "from": 15,
+      "memo": 16,
+      "_": 17
+    }
+  ],
+  "mail": {
+    "from": {
+      "address": "a@b.c"
+    }
+  }
+}

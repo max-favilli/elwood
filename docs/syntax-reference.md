@@ -26,6 +26,8 @@ $..field                  Recursive descent (find in all descendants)
 
 Property access auto-maps over arrays: `$.items[*].name` extracts `name` from each item.
 
+Keywords are valid property names after `.` and `?.` (for example `$.from.address`, `$?.null` and `$.items[*].match`), and as unquoted object keys (`{ from: $.x, on: 1 }`); their meanings elsewhere are unchanged.
+
 ### Optional Chaining (`?.`) and Trailing `?`
 
 Two forms of optional property access:

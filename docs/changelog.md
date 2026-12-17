@@ -1,5 +1,14 @@
 # Changelog
 
+## DSL 0.7.27 — keyword property names (17 December 2026)
+
+Core, Json and `@elwood-lang/core` align at **0.7.27** for this language fix. Pipeline packages retain their existing versions.
+
+- Keywords are valid names after `.` and `?.`, including root/nested/wildcard paths, postfix access and method-name parsing. `$.from.address == 'a@b.c'` now reads the mail document's `from` property.
+- Unquoted object keys accept keywords (`{ from: $.x, on: 1 }`). Backtick interpolation and recursive-descent property names use the same rule.
+- The lexers keep keyword tokens unchanged; reduce/join/orderBy/memo/conditionals/match/script syntax and boolean/null literals retain their meanings outside property-name positions. A keyword-named method parses as a method call; this does not add a new built-in method or callable JSON properties.
+- Matching .NET/TypeScript regressions cover all 17 keyword tokens and grammar boundaries. Shared conformance case `115-keyword-property-names` holds both implementations to the same results.
+
 ## Pipeline 0.8.0-rc.1 — published pilot candidate (14 November 2026)
 
 [Published release](https://github.com/max-favilli/elwood/releases/tag/v0.8.0-rc.1): versioned runtime ZIPs, consumer installation kit and optional SQL/RabbitMQ/Redis packages accompany this candidate. All six candidate NuGet packages and eight GitHub assets are publicly verified, including a fresh managed CLI installation. Publication uses NuGet Trusted Publishing; no stored long-lived API key is required. Core remains 0.7.26 and the TypeScript DSL version is unchanged; no DSL behavior changes are included.
