@@ -4,6 +4,8 @@ NuGet publication uses [Trusted Publishing](https://learn.microsoft.com/en-us/nu
 
 Verified on 14 November 2026: [release run 43604453133](https://github.com/max-favilli/elwood/actions/runs/43604453133) used this policy to publish all six `0.8.0-rc.1` candidate packages. Public downloads and a fresh CLI installation passed after NuGet validation/indexing completed. [Recorded evidence](m7-pilot-evidence.md#successful-full-release-retry--14-november).
 
+Verified on 17 December 2026: [DSL release run 50134461583](https://github.com/max-favilli/elwood/actions/runs/50134461583) published Core/Json/TypeScript **0.7.27** from immutable tag `v0.7.27`. Fresh public consumers pass the mail-expression and shared keyword-property fixture on .NET 8, .NET 10 and Node.js. Upload success preceded public indexing; the follow-up availability gate below was added after that observation. No Pipeline runtime package version was advanced.
+
 ## One-time NuGet account setup
 
 Create a Trusted Publishing policy in the NuGet account that owns the Elwood packages:
@@ -34,7 +36,7 @@ This confirms NuGet accepts the workflow identity and issues a temporary credent
 
 The immutable tag determines the release scope. A tag matching all three runtime host versions uses the full platform release gates and artifacts. A tag matching the aligned **Core, Json and TypeScript** versions, while runtime hosts retain a different version, uses the **DSL-only** path. Inconsistent versions fail before publication.
 
-A coordinated DSL release verifies both publishing identities, runs all .NET non-integration regressions (including dependent packages and shared conformance), builds/tests TypeScript, and packs only `Elwood.Core`, `Elwood.Json` and `@elwood-lang/core`. Core must be publicly downloadable before Json is pushed. The GitHub Release contains those package archives and checksums; it does not republish unchanged Pipeline packages, native CLI binaries or runtime installation bundles. Their existing release tags remain the installation references. npm authentication is required: a missing credential fails rather than silently skipping one half of the release.
+A coordinated DSL release verifies both publishing identities, runs all .NET non-integration regressions (including dependent packages and shared conformance), builds/tests TypeScript, and packs only `Elwood.Core`, `Elwood.Json` and `@elwood-lang/core`. Core must be publicly downloadable before Json is pushed. The workflow also waits for Json/npm availability before creating the GitHub Release; registry acceptance alone can precede public indexing by several minutes. The GitHub Release contains those package archives and checksums; it does not republish unchanged Pipeline packages, native CLI binaries or runtime installation bundles. Their existing release tags remain the installation references. npm authentication is required: a missing credential fails rather than silently skipping one half of the release.
 
 Pushing a `v*` version tag triggers `.github/workflows/release.yml`. A manual run from `main` can publish an **existing** tag using the latest workflow, for example:
 

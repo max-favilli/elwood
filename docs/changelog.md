@@ -4,6 +4,8 @@
 
 Core, Json and `@elwood-lang/core` align at **0.7.27** for this language fix. Pipeline packages retain their existing versions.
 
+**Published and verified:** [release v0.7.27](https://github.com/max-favilli/elwood/releases/tag/v0.7.27), [successful release run 50134461583](https://github.com/max-favilli/elwood/actions/runs/50134461583), source `6e039451f33d0cb82566e85ffc9c46bf058f77c9`. Fresh public NuGet installs on .NET 8 and .NET 10, and a fresh npm install, pass the Eagle mail expression and shared all-keyword fixture. Local checks pass 983 .NET non-integration tests (436 Core) and 301 TypeScript tests. The portal uses the published package and passes 121 Node tests plus 24 component tests; its build succeeds with the existing security advisory recorded in the portal README. Registry indexing lagged successful uploads, so the subsequent workflow hardening waits for Json/npm availability as well as Core before creating future DSL GitHub releases.
+
 - Keywords are valid names after `.` and `?.`, including root/nested/wildcard paths, postfix access and method-name parsing. `$.from.address == 'a@b.c'` now reads the mail document's `from` property.
 - Unquoted object keys accept keywords (`{ from: $.x, on: 1 }`). Backtick interpolation and recursive-descent property names use the same rule.
 - The lexers keep keyword tokens unchanged; reduce/join/orderBy/memo/conditionals/match/script syntax and boolean/null literals retain their meanings outside property-name positions. A keyword-named method parses as a method call; this does not add a new built-in method or callable JSON properties.

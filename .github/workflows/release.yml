@@ -295,6 +295,21 @@ jobs:
           else
             npm publish "artifacts/npm/elwood-lang-core-$VERSION.tgz" --access public
           fi
+      - name: Verify the coordinated packages are publicly available
+        env:
+          RELEASE_TAG: ${{ needs.source.outputs.tag }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          for attempt in $(seq 1 120); do
+            if curl --fail --silent --output /dev/null "https://api.nuget.org/v3-flatcontainer/elwood.json/$VERSION/elwood.json.$VERSION.nupkg" &&
+               [ "$(npm view "@elwood-lang/core@$VERSION" version 2>/dev/null)" = "$VERSION" ]; then
+              echo "Core, Json and TypeScript $VERSION are publicly available."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo 'Json/npm indexing is still pending; retry this job after the public registries catch up.'
+          exit 1
       - uses: actions/upload-artifact@v5
         with:
           name: elwood-dsl-packages
