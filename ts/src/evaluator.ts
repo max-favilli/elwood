@@ -7,6 +7,7 @@ import { parseExpression, ParseError } from './parser.js';
 import { getExtensionMethod } from './extensions.js';
 import { Scope } from './scope.js';
 import { inputVariesPerRow } from './scan-analysis.js';
+import type { ElwoodEvaluationOptions } from './options.js';
 
 /**
  * Runtime evaluation error carrying the source position of the failing
@@ -234,22 +235,22 @@ export function scanWarnings(): ScanWarning[] {
 
 // ── Main Evaluator ──
 
-export function evaluateExpression(expr: ElwoodExpression, input: unknown, bindings?: Record<string, unknown>): unknown {
+export function evaluateExpression(expr: ElwoodExpression, input: unknown, bindings?: Record<string, unknown>, options?: ElwoodEvaluationOptions): unknown {
   _inIndexes = new WeakMap();
   _scanSites = new Map();
   _root = expr;
-  const scope = new Scope();
+  const scope = new Scope(undefined, options?.clock);
   scope.set('$', input);
   scope.set('$root', input);
   if (bindings) for (const [k, v] of Object.entries(bindings)) scope.set(k, v);
   return evaluate(expr, input, scope);
 }
 
-export function evaluateScript(script: ScriptNode, input: unknown, bindings?: Record<string, unknown>): unknown {
+export function evaluateScript(script: ScriptNode, input: unknown, bindings?: Record<string, unknown>, options?: ElwoodEvaluationOptions): unknown {
   _inIndexes = new WeakMap();
   _scanSites = new Map();
   _root = script;
-  const scope = new Scope();
+  const scope = new Scope(undefined, options?.clock);
   scope.set('$', input);
   scope.set('$root', input);
   if (bindings) for (const [k, v] of Object.entries(bindings)) scope.set(k, v);
@@ -785,7 +786,7 @@ function evalInterpolation(expr: import('./ast.js').InterpolatedStringExpression
 
 // ── Built-in Methods ──
 
-function callBuiltin(name: string, target: unknown, args: unknown[], _scope?: Scope): unknown {
+function callBuiltin(name: string, target: unknown, args: unknown[], scope: Scope): unknown {
   const str = () => typeof target === 'string' ? target : valueToString(target);
   const num = () => typeof target === 'number' ? target : Number(target) || 0;
   const arr = () => toArray(target);
@@ -923,9 +924,9 @@ function callBuiltin(name: string, target: unknown, args: unknown[], _scope?: Sc
     // DateTime
     case 'add': return evalDateAdd(target, args);
     case 'dateFormat': case 'tryDateFormat': return evalDateFormat(target, args);
-    case 'toUnixTimeSeconds': return evalToUnixTime(target, args);
-    case 'now': return evalNow(args);
-    case 'utcNow': case 'utcnow': return evalNow(args.slice(0, 1)); // UTC only — timezone arg ignored
+    case 'toUnixTimeSeconds': return evalToUnixTime(target, args, scope);
+    case 'now': return evalNow(args, scope);
+    case 'utcNow': case 'utcnow': return evalNow(args.slice(0, 1), scope); // UTC only — timezone arg ignored
 
     // Generators
     case 'range': return Array.from({ length: Number(args[1]) }, (_, i) => i + Number(args[0]));
@@ -1089,17 +1090,25 @@ function evalDateFormat(target: unknown, args: unknown[]): string {
   return formatDate(date, fmt);
 }
 
-function evalToUnixTime(target: unknown, args: unknown[]): string {
+function evalToUnixTime(target: unknown, args: unknown[], scope: Scope): string {
   let date: Date;
   if (args.length >= 1) date = new Date(valueToString(args[0]));
   else if (typeof target === 'string' && target) date = new Date(target);
-  else date = new Date();
+  else date = readClock(scope);
   return String(Math.floor(date.getTime() / 1000));
 }
 
-function evalNow(args: unknown[]): string {
+function readClock(scope: Scope): Date {
+  const date = scope.clock();
+  if (!(date instanceof Date) || !Number.isFinite(date.getTime())) {
+    throw new EvaluationError('The evaluation clock must return a valid Date.');
+  }
+  return date;
+}
+
+function evalNow(args: unknown[], scope: Scope): string {
   const fmt = args.length > 0 ? valueToString(args[0]) : 'yyyy-MM-ddTHH:mm:ssZ';
-  const date = new Date();
+  const date = readClock(scope);
   if (args.length >= 2) {
     // now(format, timezone) — convert UTC to the requested IANA timezone
     return formatDateInZone(date, fmt, valueToString(args[1]));

@@ -448,6 +448,8 @@ A list tested once per row is indexed, so this costs the number of rows plus the
 | `iterate(seed, fn)` | Generate lazy sequence: `[seed, fn(seed), fn(fn(seed)), ...]` — must use with `take`/`takeWhile` |
 | `boolean(value)` | Coerce to boolean |
 
+Hosts can supply a [per-evaluation clock](replay-clock.md) for `now`, `utcNow`/`utcnow` and the current-time fallback of `toUnixTimeSeconds`. Without one they use the system clock; `today()` is not a built-in function.
+
 ### Format I/O
 
 | Function | Description | Options |

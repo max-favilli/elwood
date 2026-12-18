@@ -62,7 +62,7 @@ Then follow **[Build your first integration](docs/first-integration.md)**. You w
 
 ## Use the DSL independently
 
-DSL **0.7.27** aligns `Elwood.Core`, `Elwood.Json` and `@elwood-lang/core`, adding keyword property names such as `$.from.address`. Upgrade both engines together when sharing scripts between .NET and TypeScript. Existing CLI/runtime bundles retain their packaged engine version; this patch releases the libraries only. See the [changelog](docs/changelog.md).
+DSL **0.7.28** aligns `Elwood.Core`, `Elwood.Json` and `@elwood-lang/core`, adding a [host-supplied clock for reproducible replay](docs/replay-clock.md). It includes 0.7.27's keyword property names such as `$.from.address`. Upgrade both engines together when sharing scripts between .NET and TypeScript. Existing CLI/runtime bundles retain their packaged engine version; this patch releases the libraries only. See the [changelog](docs/changelog.md).
 
 Elwood combines JSONPath navigation, pipe operators, lambdas and built-in methods:
 

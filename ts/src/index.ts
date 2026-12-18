@@ -8,6 +8,9 @@
 import { parseExpression, parseScript, ParseError } from './parser.js';
 import { evaluateExpression, evaluateScript, EvaluationError, scanWarnings } from './evaluator.js';
 import type { Diagnostic } from './lexer.js';
+import type { ElwoodEvaluationOptions } from './options.js';
+
+export type { ElwoodEvaluationOptions } from './options.js';
 
 export { EvaluationError, setScanWarningThreshold, DEFAULT_SCAN_WARNING_THRESHOLD } from './evaluator.js';
 
@@ -35,14 +38,15 @@ export interface ElwoodDiagnostic {
 /**
  * Evaluate a single Elwood expression against input data.
  * Optional bindings inject named variables (e.g. $source, $root) into scope.
+ * options.clock supplies the current instant for this call only.
  */
-export function evaluate(expression: string, input: unknown, bindings?: Record<string, unknown>): ElwoodResult {
+export function evaluate(expression: string, input: unknown, bindings?: Record<string, unknown>, options?: ElwoodEvaluationOptions): ElwoodResult {
   try {
     const { ast, diagnostics } = parseExpression(expression);
     if (diagnostics.some(d => d.severity === 'error')) {
       return { value: null, success: false, diagnostics: diagnostics.map(toDiag) };
     }
-    const value = evaluateExpression(ast, input, bindings);
+    const value = evaluateExpression(ast, input, bindings, options);
     return { value, success: true, diagnostics: [...diagnostics.map(toDiag), ...warnings()] };
   } catch (err: any) {
     return { value: null, success: false, diagnostics: [toRuntimeDiag(err), ...warnings()] };
@@ -52,14 +56,15 @@ export function evaluate(expression: string, input: unknown, bindings?: Record<s
 /**
  * Execute an Elwood script (with let bindings and return) against input data.
  * Optional bindings inject named variables (e.g. $source, $root) into scope.
+ * options.clock supplies the current instant for this call only.
  */
-export function execute(script: string, input: unknown, bindings?: Record<string, unknown>): ElwoodResult {
+export function execute(script: string, input: unknown, bindings?: Record<string, unknown>, options?: ElwoodEvaluationOptions): ElwoodResult {
   try {
     const { ast, diagnostics } = parseScript(script);
     if (diagnostics.some(d => d.severity === 'error')) {
       return { value: null, success: false, diagnostics: diagnostics.map(toDiag) };
     }
-    const value = evaluateScript(ast, input, bindings);
+    const value = evaluateScript(ast, input, bindings, options);
     return { value, success: true, diagnostics: [...diagnostics.map(toDiag), ...warnings()] };
   } catch (err: any) {
     return { value: null, success: false, diagnostics: [toRuntimeDiag(err), ...warnings()] };

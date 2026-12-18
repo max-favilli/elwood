@@ -3,8 +3,11 @@
  */
 export class Scope {
   private vars = new Map<string, unknown>();
+  readonly clock: () => Date;
 
-  constructor(private parent?: Scope) {}
+  constructor(private parent?: Scope, clock?: () => Date) {
+    this.clock = clock ?? parent?.clock ?? (() => new Date());
+  }
 
   set(name: string, value: unknown): void {
     this.vars.set(name, value);

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.28 — Host-supplied evaluation clock (2026-12-18)
+
+Core, Json and `@elwood-lang/core` align at **0.7.28**. Pipeline packages and existing CLI/runtime bundles retain their versions.
+
+- .NET: pass `options: new ElwoodEvaluationOptions { Clock = () => replayInstant }` to `ElwoodEngine.Evaluate`, `Execute`, `EvaluateTo` or `ExecuteTo`. `Clock` is `Func<DateTimeOffset>?`; existing binary method signatures remain available. Direct evaluators also accept options.
+- TypeScript: pass `{ clock: () => new Date(replayTimestamp) }` as the fourth argument of `evaluate` / `execute`, after optional bindings. `ElwoodEvaluationOptions` is exported.
+- Complete list of built-in current-time reads: `now()` / `now(format)` / `now(format, timezone)`, `utcNow()` / `utcnow()` (including their format overloads), and `toUnixTimeSeconds()` when it falls back to the current instant. There is no `today()` built-in. Explicit-date arithmetic/formatting have no language-level current-time default.
+- Each clock-function invocation reads its evaluation's callback once. Fixed and live evaluations do not share clocks; no options means the existing system-clock behavior. UTC/timezone formatting semantics are unchanged.
+- Shared host-option fixtures and concurrency/reentrancy/streaming regressions cover reproducible expiry branches and isolated live/replay calls. See [the exact API, examples and date-parsing boundary](replay-clock.md).
+
+Pre-publication validation: 1,015 .NET non-integration tests (468 Core) and 329 TypeScript tests passed. A consumer compiled against 0.7.27 ran the five existing engine/evaluator APIs with the 0.7.28 DLLs on .NET 8 and .NET 10. The earlier, separate [2,048-item pipeline capacity run](https://github.com/max-favilli/elwood/actions/runs/50134397219) timed out after one hour; these DSL checks do not claim that broader capacity issue is resolved.
+
 ## DSL 0.7.27 — keyword property names (17 December 2026)
 
 Core, Json and `@elwood-lang/core` align at **0.7.27** for this language fix. Pipeline packages retain their existing versions.

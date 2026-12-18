@@ -12,6 +12,7 @@ public sealed class Evaluator
 {
     private readonly IElwoodValueFactory _factory;
     private readonly Extensions.ElwoodExtensionRegistry? _extensions;
+    private readonly Func<DateTimeOffset> _clock;
     private readonly List<ElwoodDiagnostic> _diagnostics = [];
 
     // Pipe iteration context for enriched error messages. Only read when an error occurs.
@@ -108,10 +109,15 @@ public sealed class Evaluator
         }
     }
 
-    public Evaluator(IElwoodValueFactory factory, Extensions.ElwoodExtensionRegistry? extensions = null)
+    public Evaluator(IElwoodValueFactory factory, Extensions.ElwoodExtensionRegistry? extensions)
+        : this(factory, extensions, options: null) { }
+
+    public Evaluator(IElwoodValueFactory factory, Extensions.ElwoodExtensionRegistry? extensions = null,
+        ElwoodEvaluationOptions? options = null)
     {
         _factory = factory;
         _extensions = extensions;
+        _clock = options?.Clock ?? (() => DateTimeOffset.UtcNow);
     }
 
     public IElwoodValue EvaluateScript(ScriptNode script, IElwoodValue root,
@@ -1156,7 +1162,7 @@ public sealed class Evaluator
             "dateFormat" => EvaluateDateFormat(target, args),
             "tryDateFormat" => EvaluateDateFormat(target, args),
             "now" => EvaluateNow(args, span),
-            "utcNow" or "utcnow" => _factory.CreateString(DateTime.UtcNow.ToString(
+            "utcNow" or "utcnow" => _factory.CreateString(_clock().UtcDateTime.ToString(
                 args.Count > 0 ? args[0].GetStringValue() ?? "yyyy-MM-ddTHH:mm:ssZ" : "yyyy-MM-ddTHH:mm:ssZ",
                 System.Globalization.CultureInfo.InvariantCulture)),
             "toUnixTimeSeconds" => EvaluateToUnixTimeSeconds(target, args),
@@ -1744,7 +1750,7 @@ public sealed class Evaluator
             var tzId = args[1].GetStringValue() ?? "UTC";
             try
             {
-                return _factory.CreateString(FormatInZone(DateTime.UtcNow, format, tzId));
+                return _factory.CreateString(FormatInZone(_clock().UtcDateTime, format, tzId));
             }
             catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
             {
@@ -1759,7 +1765,7 @@ public sealed class Evaluator
         }
 
         // now(format) — UTC
-        return _factory.CreateString(DateTime.UtcNow.ToString(format, System.Globalization.CultureInfo.InvariantCulture));
+        return _factory.CreateString(_clock().UtcDateTime.ToString(format, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     /// <summary>
@@ -1793,7 +1799,7 @@ public sealed class Evaluator
         else
         {
             // No arg, no date target — use current UTC
-            dto = DateTimeOffset.UtcNow;
+            dto = _clock();
         }
         return _factory.CreateString(dto.ToUnixTimeSeconds().ToString());
     }

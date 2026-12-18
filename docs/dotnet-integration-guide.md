@@ -9,8 +9,8 @@ How to add Elwood scripting to a .NET 10 project for JSON data transformation.
 Add the two required NuGet packages:
 
 ```bash
-dotnet add package Elwood.Core --version 0.4.0
-dotnet add package Elwood.Json --version 0.4.0
+dotnet add package Elwood.Core --version 0.7.28
+dotnet add package Elwood.Json --version 0.7.28
 ```
 
 **Elwood.Core** contains the engine, parser, and evaluator. **Elwood.Json** provides the `System.Text.Json` adapter. Both target `net8.0` and `net10.0`.
@@ -112,18 +112,22 @@ public sealed class ElwoodEngine
     public ElwoodResult Evaluate(
         string expression,
         IElwoodValue input,
-        Dictionary<string, IElwoodValue>? bindings = null);
+        Dictionary<string, IElwoodValue>? bindings = null,
+        ElwoodEvaluationOptions? options = null);
 
     // Execute a script (let bindings + return)
     public ElwoodResult Execute(
         string script,
         IElwoodValue input,
-        Dictionary<string, IElwoodValue>? bindings = null);
+        Dictionary<string, IElwoodValue>? bindings = null,
+        ElwoodEvaluationOptions? options = null);
 
     // Register a custom method callable from Elwood expressions
     public void RegisterMethod(string name, ElwoodMethodHandler handler);
 }
 ```
+
+For reproducible replay, pass `options: new ElwoodEvaluationOptions { Clock = () => replayInstant }` to `Evaluate`, `Execute`, `EvaluateTo` or `ExecuteTo`. `replayInstant` is a `DateTimeOffset`. Options apply to one call and preserve the system-clock default when omitted. See [the clock API and replay example](replay-clock.md), including TypeScript parity, formatting and concurrency semantics.
 
 ### ElwoodResult
 

@@ -44,15 +44,25 @@ public sealed class ElwoodEngine
     /// Evaluate a single Elwood expression against input data.
     /// </summary>
     public ElwoodResult Evaluate(string expression, IElwoodValue input,
-        Dictionary<string, IElwoodValue>? bindings = null)
-        => Run(expression, isScript: false, input, bindings, LazyValues.ToConcrete);
+        Dictionary<string, IElwoodValue>? bindings)
+        => Evaluate(expression, input, bindings, options: null);
+
+    /// <summary>Evaluate an expression with optional per-call host options.</summary>
+    public ElwoodResult Evaluate(string expression, IElwoodValue input,
+        Dictionary<string, IElwoodValue>? bindings = null, ElwoodEvaluationOptions? options = null)
+        => Run(expression, isScript: false, input, bindings, LazyValues.ToConcrete, options);
 
     /// <summary>
     /// Execute an Elwood script (with let bindings and return) against input data.
     /// </summary>
     public ElwoodResult Execute(string script, IElwoodValue input,
-        Dictionary<string, IElwoodValue>? bindings = null)
-        => Run(script, isScript: true, input, bindings, LazyValues.ToConcrete);
+        Dictionary<string, IElwoodValue>? bindings)
+        => Execute(script, input, bindings, options: null);
+
+    /// <summary>Execute a script with optional per-call host options.</summary>
+    public ElwoodResult Execute(string script, IElwoodValue input,
+        Dictionary<string, IElwoodValue>? bindings = null, ElwoodEvaluationOptions? options = null)
+        => Run(script, isScript: true, input, bindings, LazyValues.ToConcrete, options);
 
     /// <summary>
     /// Evaluate an expression and hand the result to <paramref name="consume"/> <b>without</b>
@@ -73,10 +83,16 @@ public sealed class ElwoodEngine
     /// was consumed, not materialised.</para>
     /// </remarks>
     public ElwoodResult EvaluateTo(string expression, IElwoodValue input,
-        Action<IElwoodValue> consume, Dictionary<string, IElwoodValue>? bindings = null)
+        Action<IElwoodValue> consume, Dictionary<string, IElwoodValue>? bindings)
+        => EvaluateTo(expression, input, consume, bindings, options: null);
+
+    /// <summary>Consume an expression's result with optional per-call host options.</summary>
+    public ElwoodResult EvaluateTo(string expression, IElwoodValue input,
+        Action<IElwoodValue> consume, Dictionary<string, IElwoodValue>? bindings = null,
+        ElwoodEvaluationOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(consume);
-        return Run(expression, isScript: false, input, bindings, Consuming(consume));
+        return Run(expression, isScript: false, input, bindings, Consuming(consume), options);
     }
 
     /// <summary>
@@ -84,10 +100,16 @@ public sealed class ElwoodEngine
     /// concrete JSON graph. See <see cref="EvaluateTo"/> for the contract.
     /// </summary>
     public ElwoodResult ExecuteTo(string script, IElwoodValue input,
-        Action<IElwoodValue> consume, Dictionary<string, IElwoodValue>? bindings = null)
+        Action<IElwoodValue> consume, Dictionary<string, IElwoodValue>? bindings)
+        => ExecuteTo(script, input, consume, bindings, options: null);
+
+    /// <summary>Consume a script's result with optional per-call host options.</summary>
+    public ElwoodResult ExecuteTo(string script, IElwoodValue input,
+        Action<IElwoodValue> consume, Dictionary<string, IElwoodValue>? bindings = null,
+        ElwoodEvaluationOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(consume);
-        return Run(script, isScript: true, input, bindings, Consuming(consume));
+        return Run(script, isScript: true, input, bindings, Consuming(consume), options);
     }
 
     private static Func<IElwoodValue, IElwoodValue?> Consuming(Action<IElwoodValue> consume)
@@ -99,7 +121,8 @@ public sealed class ElwoodEngine
     /// try block is what lets a streaming consumer report failures as diagnostics.
     /// </summary>
     private ElwoodResult Run(string source, bool isScript, IElwoodValue input,
-        Dictionary<string, IElwoodValue>? bindings, Func<IElwoodValue, IElwoodValue?> finish)
+        Dictionary<string, IElwoodValue>? bindings, Func<IElwoodValue, IElwoodValue?> finish,
+        ElwoodEvaluationOptions? options)
     {
         var diagnostics = new List<ElwoodDiagnostic>();
         Evaluator? evaluator = null;
@@ -123,7 +146,7 @@ public sealed class ElwoodEngine
             if (diagnostics.Any(d => d.Severity == DiagnosticSeverity.Error))
                 return new ElwoodResult(null, diagnostics);
 
-            evaluator = new Evaluator(_factory, _extensions)
+            evaluator = new Evaluator(_factory, _extensions, options)
             {
                 ScanWarningThreshold = ScanWarningThreshold,
                 Root = isScript ? scriptAst : expressionAst

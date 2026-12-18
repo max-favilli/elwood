@@ -1,0 +1,21 @@
+[
+  { "name": "default UTC", "clock": "2020-07-12T16:57:08+02:00", "expression": "now()", "input": {}, "expected": "2020-07-12T14:57:08Z" },
+  { "name": "explicit default format", "clock": "2020-07-12T14:57:08Z", "expression": "now('yyyy-MM-ddTHH:mm:ssZ')", "input": {}, "expected": "2020-07-12T14:57:08Z" },
+  { "name": "date only", "clock": "2020-07-12T14:57:08Z", "expression": "now('yyyy-MM-dd')", "input": {}, "expected": "2020-07-12" },
+  { "name": "time only", "clock": "2020-07-12T14:57:08Z", "expression": "now('HH:mm:ss')", "input": {}, "expected": "14:57:08" },
+  { "name": "full month", "clock": "2020-07-12T14:57:08Z", "expression": "now('dd MMMM yyyy HH:mm:ss')", "input": {}, "expected": "12 July 2020 14:57:08" },
+  { "name": "abbreviated month", "clock": "2020-07-12T14:57:08Z", "expression": "now('dd MMM yyyy')", "input": {}, "expected": "12 Jul 2020" },
+  { "name": "timezone summer", "clock": "2020-07-12T14:57:08Z", "expression": "now('yyyy-MM-dd HH:mm:ss', 'Europe/Rome')", "input": {}, "expected": "2020-07-12 16:57:08" },
+  { "name": "timezone winter rollover", "clock": "2020-01-12T23:57:08Z", "expression": "now('yyyy-MM-dd HH:mm:ss', 'Europe/Rome')", "input": {}, "expected": "2020-01-13 00:57:08" },
+  { "name": "UTC alias", "clock": "2020-07-12T14:57:08Z", "expression": "utcNow()", "input": {}, "expected": "2020-07-12T14:57:08Z" },
+  { "name": "lowercase UTC alias", "clock": "2020-07-12T14:57:08Z", "expression": "utcnow('yyyy-MM-dd')", "input": {}, "expected": "2020-07-12" },
+  { "name": "UTC alias ignores timezone", "clock": "2020-07-12T14:57:08Z", "expression": "utcNow('HH:mm:ss', 'Europe/Rome')", "input": {}, "expected": "14:57:08" },
+  { "name": "Unix default", "clock": "1970-01-01T00:00:42Z", "expression": "toUnixTimeSeconds()", "input": {}, "expected": "42" },
+  { "name": "Unix floors negative fractional seconds", "clock": "1969-12-31T23:59:59.500Z", "expression": "toUnixTimeSeconds()", "input": {}, "expected": "-1" },
+  { "name": "method syntax", "clock": "2020-07-12T14:57:08Z", "expression": "$.value.now('HH:mm:ss')", "input": { "value": "ignored" }, "expected": "14:57:08" },
+  { "name": "reservation active during production", "clock": "2020-07-12T14:57:08Z", "script": "let nowStr = now('yyyy-MM-ddTHH:mm:ssZ')\nreturn if nowStr < $.expiresAt then 'active' else 'expired'", "input": { "expiresAt": "2020-07-13T00:00:00Z" }, "expected": "active" },
+  { "name": "reservation expired at later instant", "clock": "2020-07-14T14:57:08Z", "script": "let nowStr = now('yyyy-MM-ddTHH:mm:ssZ')\nreturn if nowStr < $.expiresAt then 'active' else 'expired'", "input": { "expiresAt": "2020-07-13T00:00:00Z" }, "expected": "expired" },
+  { "name": "lambda scope and repeated reads", "clock": "2020-07-12T14:57:08Z", "expression": "$.items | select item => now()", "input": { "items": [1, 2] }, "expected": ["2020-07-12T14:57:08Z", "2020-07-12T14:57:08Z"] },
+  { "name": "interpolation", "clock": "2020-07-12T14:57:08Z", "expression": "`at {now()}`", "input": {}, "expected": "at 2020-07-12T14:57:08Z" },
+  { "name": "memo closure", "clock": "2020-07-12T14:57:08Z", "script": "let stamp = memo x => now()\nreturn [stamp(1), stamp(2)]", "input": {}, "expected": ["2020-07-12T14:57:08Z", "2020-07-12T14:57:08Z"] }
+]
