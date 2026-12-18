@@ -12,6 +12,8 @@ Core, Json and `@elwood-lang/core` align at **0.7.28**. Pipeline packages and ex
 
 Pre-publication validation: 1,015 .NET non-integration tests (468 Core) and 329 TypeScript tests passed. A consumer compiled against 0.7.27 ran the five existing engine/evaluator APIs with the 0.7.28 DLLs on .NET 8 and .NET 10. The earlier, separate [2,048-item pipeline capacity run](https://github.com/max-favilli/elwood/actions/runs/50134397219) timed out after one hour; these DSL checks do not claim that broader capacity issue is resolved.
 
+**Published and verified:** [v0.7.28](https://github.com/max-favilli/elwood/releases/tag/v0.7.28), [release run 50270893890](https://github.com/max-favilli/elwood/actions/runs/50270893890), source `86030cfc961d9630befa6834d29a565a7e3ffbfe`. Fresh public NuGet consumers on .NET 8 and .NET 10, and a fresh npm consumer, pass all 19 shared clock fixtures. The portal pins the published package and its [CI run 50274043821](https://github.com/max-favilli/elwood-portal/actions/runs/50274043821) passes (121 Node tests, 24 component tests, lint, type check and production build). Per the agreed scope, incomplete-date parsing retains its existing behavior; replay inputs must specify complete dates.
+
 ## DSL 0.7.27 — keyword property names (17 December 2026)
 
 Core, Json and `@elwood-lang/core` align at **0.7.27** for this language fix. Pipeline packages retain their existing versions.

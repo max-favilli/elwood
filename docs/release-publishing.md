@@ -6,6 +6,8 @@ Verified on 14 November 2026: [release run 43604453133](https://github.com/max-f
 
 Verified on 17 December 2026: [DSL release run 50134461583](https://github.com/max-favilli/elwood/actions/runs/50134461583) published Core/Json/TypeScript **0.7.27** from immutable tag `v0.7.27`. Fresh public consumers pass the mail-expression and shared keyword-property fixture on .NET 8, .NET 10 and Node.js. Upload success preceded public indexing; the follow-up availability gate below was added after that observation. No Pipeline runtime package version was advanced.
 
+Verified on 18 December 2026: [DSL release run 50270893890](https://github.com/max-favilli/elwood/actions/runs/50270893890) published Core/Json/TypeScript **0.7.28**, including the per-evaluation clock. All three public packages pass the 19 shared clock fixtures in fresh consumers (.NET 8, .NET 10 and Node.js). This run exercised the final Json/npm availability gate. If NuGet restore still reports only older versions after publication, retry `dotnet restore --no-http-cache` to refresh cached version lists; package upload acceptance alone does not establish public availability.
+
 ## One-time NuGet account setup
 
 Create a Trusted Publishing policy in the NuGet account that owns the Elwood packages:

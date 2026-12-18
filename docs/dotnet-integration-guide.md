@@ -1,6 +1,6 @@
 # Elwood .NET Integration Guide
 
-How to add Elwood scripting to a .NET 10 project for JSON data transformation.
+How to add Elwood scripting to a .NET 8 or .NET 10 project for JSON data transformation.
 
 ---
 
